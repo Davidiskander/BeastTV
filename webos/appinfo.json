@@ -1,0 +1,18 @@
+{
+  "id": "com.beasttv.app",
+  "version": "1.0.0",
+  "vendor": "Beast TV",
+  "type": "web",
+  "main": "index.html",
+  "title": "Beast TV",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0b0d12",
+  "iconColor": "#0b0d12",
+  "disableBackHistoryAPI": true,
+  "resolution": "1920x1080",
+  "requiredPermissions": [
+    "time.query",
+    "activity.operation"
+  ]
+}

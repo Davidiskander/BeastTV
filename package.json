@@ -1,0 +1,33 @@
+{
+  "name": "beasttv-cinema",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:layout": "npx playwright test",
+    "test:layout:update": "npx playwright test --update-snapshots",
+    "serve": "node tools/dev-server.js",
+    "build:webos": "python3 webos/build.py",
+    "build:webos:hd": "python3 webos/build.py --hd",
+    "stage:apple": "node tools/stage-capacitor.js",
+    "build:apple": "npm run stage:apple && npx cap sync ios",
+    "open:ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@astryxdesign/cli": "^0.7.17",
+    "@astryxdesign/core": "^0.7.17",
+    "@astryxdesign/theme-neutral": "^0.7.17",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
+    "@stylexjs/stylex": "^0.19.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@playwright/test": "^1.65.2"
+  }
+}

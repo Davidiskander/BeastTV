@@ -1,0 +1,21 @@
+.DS_Store
+*.wgt
+*.p12
+*.pwd
+.tizen-certificate/
+.sign/
+node_modules/
+
+# Xtream credentials — never commit
+config.local.js
+.env
+.env.*
+dist/
+www/
+docs/archify/baseline/
+.build/
+.capacitor/
+test-results/
+playwright-report/
+blob-report/
+

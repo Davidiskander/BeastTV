@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beast TV — Phone sign-in</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --card: #151922;
+      --text: #f4f6fb;
+      --muted: #9aa3b5;
+      --accent: #e8b84a;
+      --danger: #ff6b6b;
+      --ok: #7ddea0;
+      --radius: 16px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(1200px 600px at 50% -10%, #243049, var(--bg));
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: min(420px, 100%);
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.4rem; }
+    p { color: var(--muted); line-height: 1.45; }
+    label { display: grid; gap: 6px; margin: 14px 0; font-size: .92rem; }
+    input {
+      border: 1px solid #2c3445;
+      background: #0f131b;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+    }
+    button {
+      width: 100%;
+      margin-top: 8px;
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 650;
+      background: var(--accent);
+      color: #1a1408;
+    }
+    button:disabled { opacity: .6; }
+    .msg { min-height: 1.2em; }
+    .msg.error { color: var(--danger); }
+    .msg.ok { color: var(--ok); }
+    .code {
+      font-family: ui-monospace, monospace;
+      letter-spacing: .18em;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <form class="card" id="pair-form" autocomplete="off">
+    <h1>Sign in to Beast TV</h1>
+    <p>Same Wi‑Fi as the TV. Code on screen: <span id="pair-code" class="code">———</span></p>
+    <label>
+      <span>Server URL</span>
+      <input id="server" name="server" type="url" inputmode="url"
+        placeholder="http://provider.example:8080" required />
+    </label>
+    <label>
+      <span>Username</span>
+      <input id="username" name="username" required autocomplete="username" />
+    </label>
+    <label>
+      <span>Password</span>
+      <input id="password" name="password" type="password" required autocomplete="current-password" />
+    </label>
+    <p id="msg" class="msg"></p>
+    <button type="submit">Send to TV</button>
+  </form>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var token = String(params.get('t') || '').toUpperCase();
+      document.getElementById('pair-code').textContent = token || 'missing';
+      var form = document.getElementById('pair-form');
+      var msg = document.getElementById('msg');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        msg.className = 'msg';
+        msg.textContent = '';
+        if (!/^[A-Z0-9]{6}$/.test(token)) {
+          msg.className = 'msg error';
+          msg.textContent = 'Missing pairing code. Scan the QR from the TV again.';
+          return;
+        }
+        var payload = {
+          token: token,
+          server: document.getElementById('server').value.trim(),
+          username: document.getElementById('username').value.trim(),
+          password: document.getElementById('password').value,
+        };
+        var btn = form.querySelector('button');
+        btn.disabled = true;
+        fetch('api/pair', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+          .then(function (res) { return res.json().then(function (j) { return { res: res, j: j }; }); })
+          .then(function (x) {
+            if (!x.res.ok || !x.j.ok) throw new Error((x.j && x.j.error) || 'Send failed');
+            msg.className = 'msg ok';
+            msg.textContent = 'Sent. Check the TV — you can close this page.';
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            msg.className = 'msg error';
+            msg.textContent = err.message || 'Could not reach the TV. Use the same Wi‑Fi URL as the QR.';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

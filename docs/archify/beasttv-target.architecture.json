@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Beast TV multi-platform target",
+    "output": "beasttv-target.architecture.html",
+    "locale": "en"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "viewer", "type": "external", "label": "Viewer", "sublabel": "Remote / phone" },
+    { "id": "ui", "type": "frontend", "label": "Shared web UI", "sublabel": "Home · Live · Player" },
+    { "id": "platform", "type": "backend", "label": "CinemaPlatform", "sublabel": "tizen/webos/android/browser" },
+    { "id": "keys", "type": "backend", "label": "CinemaKeys", "sublabel": "Remote maps" },
+    { "id": "pair", "type": "security", "label": "Phone QR login", "sublabel": "LAN /api/pair" },
+    { "id": "xtream", "type": "backend", "label": "CinemaXtream", "sublabel": "API · catalogs · EPG" },
+    { "id": "library", "type": "backend", "label": "Profiles & library", "sublabel": "Favorites · CW" },
+    { "id": "player", "type": "backend", "label": "CinemaPlayer", "sublabel": "Native HLS → hls.js" },
+    { "id": "storage", "type": "database", "label": "Device storage", "sublabel": "localStorage · IDB" },
+    { "id": "provider", "type": "external", "label": "Xtream provider", "sublabel": "player_api.php" },
+    { "id": "tizen", "type": "cloud", "label": "Tizen .wgt", "sublabel": "Samsung" },
+    { "id": "webos", "type": "cloud", "label": "webOS .ipk", "sublabel": "LG" },
+    { "id": "android", "type": "cloud", "label": "Android leanback", "sublabel": "Google TV / Fire" }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "TV device",
+      "wraps": ["ui", "platform", "keys", "pair", "xtream", "library", "player", "storage", "tizen", "webos", "android"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Credentials stay on device",
+      "wraps": ["pair", "xtream", "storage"]
+    }
+  ],
+  "connections": [
+    { "id": "viewer-ui", "from": "viewer", "to": "ui", "label": "D-pad / QR", "variant": "emphasis" },
+    { "id": "ui-platform", "from": "ui", "to": "platform", "label": "init" },
+    { "id": "ui-keys", "from": "ui", "to": "keys", "label": "keydown" },
+    { "id": "ui-pair", "from": "ui", "to": "pair", "label": "login" },
+    { "id": "pair-xtream", "from": "pair", "to": "xtream", "label": "authenticate", "variant": "security" },
+    { "id": "ui-xtream", "from": "ui", "to": "xtream", "label": "catalogs / EPG" },
+    { "id": "ui-library", "from": "ui", "to": "library" },
+    { "id": "ui-player", "from": "ui", "to": "player", "label": "play" },
+    { "id": "player-xtream", "from": "player", "to": "xtream", "label": "mediaUrl + EPG" },
+    { "id": "xtream-provider", "from": "xtream", "to": "provider", "label": "HTTP(S)" },
+    { "id": "xtream-storage", "from": "xtream", "to": "storage" },
+    { "id": "library-storage", "from": "library", "to": "storage" },
+    { "id": "tizen-ui", "from": "tizen", "to": "ui", "variant": "dashed", "label": "embeds" },
+    { "id": "webos-ui", "from": "webos", "to": "ui", "variant": "dashed", "label": "embeds" },
+    { "id": "android-ui", "from": "android", "to": "ui", "variant": "dashed", "label": "embeds" },
+    { "id": "platform-keys", "from": "platform", "to": "keys", "label": "kind" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Platform seams",
+      "items": [
+        "CinemaPlatform + CinemaKeys are the only TV-specific adapters",
+        "Tizen / webOS / Android packs stay thin shells around shared assets"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Login",
+      "items": [
+        "No credentials in config files",
+        "Phone QR over LAN or on-TV form → localStorage household"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Live TV",
+      "items": [
+        "Xtream get_short_epg (+ table fallback)",
+        "Now/next on Live focus status and player overlay"
+      ]
+    }
+  ]
+}

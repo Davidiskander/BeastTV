@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Apple TV UI Experience</title>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            appDark: '#0e1114',
+            appCharcoal: '#171a1e',
+            cardBg: '#1e2228',
+            subText: '#9ca3af',
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'Segoe UI', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-layout">
+    /* Custom scrollbar and smooth presentation */
+    body {
+      background-color: #0e1114;
+      color: #ffffff;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Gradient overlay for hero backdrop matching screenshot */
+    .hero-gradient {
+      background: linear-gradient(
+        to bottom,
+        rgba(14, 17, 20, 0) 0%,
+        rgba(14, 17, 20, 0.15) 45%,
+        rgba(14, 17, 20, 0.75) 75%,
+        #0e1114 100%
+      );
+    }
+    
+    .hero-side-gradient {
+      background: linear-gradient(
+        to right,
+        rgba(14, 17, 20, 0.95) 0%,
+        rgba(14, 17, 20, 0.8) 25%,
+        rgba(14, 17, 20, 0.3) 55%,
+        rgba(14, 17, 20, 0) 100%
+      );
+    }
+
+    .card-gradient-overlay {
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.4) 40%, rgba(0,0,0,0) 80%);
+    }
+
+    .number-rank {
+      font-weight: 700;
+      line-height: 1;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.8);
+    }
+  </style>
+</head>
+<body class="selection:bg-white/20 select-none">
+<!-- BEGIN: MainContainer -->
+<!-- 1920x1080 fixed/optimal viewing container with 16:9 television framing -->
+<main class="w-[1920px] h-[1080px] mx-auto relative overflow-hidden bg-appDark flex flex-col justify-start">
+<!-- BEGIN: HeroSpotlight -->
+<header class="relative w-full h-[520px] flex-shrink-0" data-purpose="hero-spotlight"><nav aria-label="Top Navigation Bar" class="absolute top-6 inset-x-16 z-30 flex items-center justify-between pointer-events-auto"><div class="flex items-center space-x-3"><div class="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-md"><svg class="w-5 h-5 fill-white" viewBox="0 0 24 24"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"></path></svg></div><span class="text-white font-extrabold text-xl tracking-[0.2em] uppercase font-sans drop-shadow-sm">CINEMA</span></div><div class="flex items-center space-x-1 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 shadow-lg"><a href="#" class="px-5 py-2 rounded-full bg-white text-black font-bold text-sm tracking-wide shadow transition-all duration-150" aria-current="page">Home</a><a href="#" class="px-5 py-2 rounded-full text-white/70 hover:text-white hover:bg-white/10 font-medium text-sm tracking-wide transition-all duration-150">Search</a><a href="#" class="px-5 py-2 rounded-full text-white/70 hover:text-white hover:bg-white/10 font-medium text-sm tracking-wide transition-all duration-150">Movies</a><a href="#" class="px-5 py-2 rounded-full text-white/70 hover:text-white hover:bg-white/10 font-medium text-sm tracking-wide transition-all duration-150">Series</a><a href="#" class="px-5 py-2 rounded-full text-white/70 hover:text-white hover:bg-white/10 font-medium text-sm tracking-wide transition-all duration-150">Live TV</a></div><div class="flex items-center space-x-3"><button aria-label="Search" class="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white transition duration-200 border border-white/10" type="button"><svg class="w-5 h-5 fill-none stroke-current stroke-2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></button><button aria-label="User Profile" class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center text-white transition duration-200 border border-white/20 overflow-hidden shadow-md" type="button"><svg class="w-6 h-6 fill-current text-white/90" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg></button></div></nav>
+<!-- Ambient Hero Visual Background -->
+<div class="absolute inset-0 overflow-hidden">
+<!-- High-res background image recreating the visual tone of the reference -->
+<img alt="The Nice Guys Hero Backdrop" class="w-full h-full object-cover object-[center_35%] filter brightness-90 contrast-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC6zXyi2AtpjHKBOZPZRrS7zzBaqUC0SLWLR-EN7tZ6phjQM2xtRsl1vsqfief0-m_RYiO5UMr0uqD44hb5ZCg1D-XrAEgVwvomywDF2kRO62faGbDBIDsbSAeNrxyoEqkAXDYDN07FEQb2QwCmOc7Y02vX1z535c9aX2CQsKNUu0VbTFf9aOMArE8nBlprt_tIgJnC5hOfeO0nyZ4ggEo4kBSAvhqRV_XHKzzD2uQ">
+<!-- Atmospheric gradients -->
+<div class="absolute inset-0 hero-side-gradient"></div>
+<div class="absolute inset-0 hero-gradient"></div>
+</div>
+<!-- Top Right Mute / Sound Toggle Action -->
+<aside aria-label="Audio Controls" class="absolute top-20 right-16 z-20"><button aria-label="Toggle mute" class="w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md flex items-center justify-center text-white/70 hover:text-white transition duration-200 border border-white/10" type="button"><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M3.63 3.63a.996.996 0 000 1.41L7.29 8.7 7 9H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1h3l3.29 3.29c.63.63 1.71.18 1.71-.71v-4.17l4.18 4.18c-.49.37-1.02.68-1.6.91-.36.14-.58.53-.58.92 0 .69.67 1.2 1.33.95.84-.32 1.61-.79 2.29-1.37l1.78 1.78a.996.996 0 101.41-1.41L5.05 3.63a.996.996 0 00-1.42 0zM19 12c0 .82-.15 1.61-.41 2.34l1.53 1.53c.56-1.17.88-2.48.88-3.87 0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zm-7-8l-1.88 1.88L12 7.76zm4.5 8c0-.53-.12-1.03-.3-1.5L14.73 8.9c.17.35.27.74.27 1.1 0 1.77-1.02 3.29-2.5 4.03v2.21c2.89-.86 4.5-3.54 4.5-4.24z"></path></svg></button></aside>
+<!-- Content Info Box (Left aligned) -->
+<section aria-label="Featured Show Details" class="absolute left-16 top-20 max-w-xl z-20 flex flex-col items-start"><div class="mb-4"><div class="text-[52px] font-extrabold tracking-tight leading-none text-white drop-shadow-md select-none font-sans lowercase"><span class="block text-2xl font-light tracking-wide -mb-2">the</span> nice<span class="tracking-normal text-white">guys</span></div></div><div class="flex items-center space-x-2.5 text-[15px] font-medium text-white/90 mb-3 drop-shadow"><span class="flex items-center bg-white/20 backdrop-blur-sm px-1.5 py-0.5 rounded text-[11px] font-bold tracking-tight">tv</span><span class="text-white/60">•</span><span>Movie</span><span class="text-white/60">•</span><span>Crime</span><span class="text-white/60">•</span><span>Comedy</span><span class="border border-white/40 text-white/90 text-[11px] font-bold px-1.5 py-0.5 rounded leading-none ml-1">R</span></div><p class="text-[17px] text-gray-200/90 leading-snug font-normal max-w-md drop-shadow mb-7">Punchy comedic chemistry drives this neo-noir set in the mustachioed ’70s.</p><div class="flex items-center space-x-4"><button class="px-8 py-3 bg-white hover:bg-gray-100 text-black font-semibold text-lg rounded-full flex items-center justify-center space-x-2.5 shadow-lg active:scale-95 transition-all duration-150" type="button"><svg class="w-5 h-5 fill-current text-black" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg><span class="tracking-tight">Play</span></button><button aria-label="Add to Watchlist" class="w-12 h-12 bg-white/25 hover:bg-white/35 backdrop-blur-md rounded-full flex items-center justify-center text-white active:scale-95 transition-all duration-150 border border-white/20" type="button"><svg class="w-6 h-6 stroke-current stroke-2" fill="none" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></div></section>
+<!-- Carousel Pagination Dots -->
+<nav aria-label="Hero Carousel Navigation" class="absolute bottom-5 inset-x-0 flex justify-center items-center space-x-2.5 z-20">
+<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-white ring-2 ring-white/30"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+</nav>
+</header>
+<!-- END: HeroSpotlight -->
+<!-- BEGIN: RowsSection -->
+<div class="px-16 flex-1 flex flex-col justify-between pt-0 pb-7 -mt-2 space-y-6 z-20" data-purpose="content-rows">
+<!-- BEGIN: ContinueWatchingRow -->
+<section aria-label="Continue Watching" class="w-full">
+<!-- Row Header -->
+<header class="flex items-center space-x-1.5 mb-3 group cursor-pointer w-fit">
+<h2 class="text-xl font-bold tracking-tight text-white/95 group-hover:text-white">Continue Watching</h2>
+<svg class="w-4 h-4 text-white/60 group-hover:translate-x-1 transition duration-150 stroke-current stroke-[2.5]" fill="none" viewBox="0 0 24 24">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</header>
+<!-- Landscape Cards Grid -->
+<div class="grid grid-cols-4 gap-6 w-full">
+<!-- Card 1: 12 12 12 -->
+<article class="relative aspect-video rounded-2xl overflow-hidden bg-cardBg shadow-lg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="landscape-card">
+<img alt="12 12 12 Poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA6WUXipFEn7KQr1xfjotoG8Ix9TZ6p8hd_XMMqkh-d2CVq3RyqoCi-m0rvjw8hUbnsMRYdPHgAVGK3gIfOFYuIE1pEHc8erk1o-hxvi17Ewy6ODsw3J3i4uvxTxt4yHdPApn8r1vkvcAul0O9KHVKBPDX9JcEHU_VMaKXCn0XedZ1PS3PNlK3uafuGQTZO-EkD1lh7aA4mdFvTMH1e3sJhBysQzqUKNIGq71UX12Q">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Top Badges -->
+<div class="absolute top-3 left-3 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded text-[11px] font-semibold text-white/90">
+              New
+            </div>
+<div class="absolute top-3 right-3 text-white/80 text-xs font-semibold flex items-center">
+              tv
+            </div>
+<!-- Center stylized movie title overlay -->
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="text-red-500 font-black text-2xl tracking-tighter drop-shadow-lg">12 12 12</span>
+</div>
+<!-- Bottom Information -->
+<footer class="absolute bottom-3 inset-x-3.5 flex items-center justify-between">
+<span class="text-xs font-medium text-white/80">Now Available</span>
+<button aria-label="More options" class="text-white/60 hover:text-white p-1" type="button">
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"></path></svg>
+</button>
+</footer>
+</article>
+<!-- Card 2: Trying -->
+<article class="relative aspect-video rounded-2xl overflow-hidden bg-cardBg shadow-lg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="landscape-card">
+<img alt="Trying Poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAb6p4IWjuJRpYZO4m-cNRTjinj7-jEgfNI34ed3f8GcOxCVfNZFguFCyo0b1qtgNZy6EyZsDfBOUZY1gKUW3lo_3jjmwI7ByYnJYxXhr-GSDWr5e4z1aNEPURa82Xyvzi81d8vvWOF7GCK-5NUZZXaBzCWHBMYGZIu3emXHxXVEnEXgYCjZAmAap-b-sHuQzYUQXWpsCGD9UViOGVvWAV8Eqwfd1tYNLYph2GUmPw">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Apple TV top badge -->
+<div class="absolute top-3 right-3 text-white/80 text-xs font-semibold flex items-center">
+              tv
+            </div>
+<!-- Stylized Show Title in center -->
+<div class="absolute inset-0 flex items-center justify-center">
+<span class="text-amber-400 font-extrabold text-2xl tracking-wider uppercase drop-shadow-md">TRYING</span>
+</div>
+<!-- Progress bar & Episode Details -->
+<footer class="absolute bottom-3 inset-x-3.5 flex items-center justify-between text-xs font-medium text-white/90">
+<div class="flex items-center space-x-2">
+<!-- Play symbol -->
+<svg class="w-3 h-3 fill-current text-white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+<!-- Mini Progress Tracker -->
+<div class="w-10 h-1 bg-white/30 rounded-full overflow-hidden">
+<div class="bg-white h-full w-2/3"></div>
+</div>
+<span class="text-white/80">S1, E1 • 20m</span>
+</div>
+<button aria-label="More options" class="text-white/60 hover:text-white p-1" type="button">
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"></path></svg>
+</button>
+</footer>
+</article>
+<!-- Card 3: Now You See Me -->
+<article class="relative aspect-video rounded-2xl overflow-hidden bg-cardBg shadow-lg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="landscape-card">
+<img alt="Now You See Me Poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKBM0hwtUDLanlOY_ktJq4g3JSAkAoCkf5Z0EIQJE1hHvsHR0Lt0gglUTrxc8otriOL70ak-KjG55VQjB633mQ8fY7me9xkNjvAfZLUVOYhE_hR1FqrsNTfG7yvmQkbpzpu42DE2Avqv05kEM9eywF--bz3OEDYCGFdyC71hJrRFrf4v54fG_yaJ_ca0wdwkufIXIoNFFla8L1IXQFv6Z1lAZaNNXz_Bz-PAs8zUA">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Stylized Title -->
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+<span class="text-amber-200/90 font-serif font-bold text-lg tracking-widest leading-none">NOW YOU SEE ME 3</span>
+<span class="text-[10px] text-amber-200/70 font-mono tracking-widest mt-1">NOW YOU DON'T</span>
+</div>
+<!-- Bottom Information -->
+<footer class="absolute bottom-3 inset-x-3.5 flex items-center justify-between">
+<span class="text-xs font-medium text-white/80">In Watchlist</span>
+<button aria-label="More options" class="text-white/60 hover:text-white p-1" type="button">
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"></path></svg>
+</button>
+</footer>
+</article>
+<!-- Card 4: Brothers -->
+<article class="relative aspect-video rounded-2xl overflow-hidden bg-cardBg shadow-lg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="landscape-card">
+<img alt="Brothers Show Artwork" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtRiYhTAtGLolIjPkOq3uRhGOcDOa0z6gPHy7BKfD80fNW4hYsAJQ8UznDImhzPQzAKFEN_c76bf_P96kCpGQ4OESjrEvMbgnX1hYeDrq1hvldkm_5Q5Q1urbPAUhp_rTy_E2W4tIC0HVLFO7uI6SipxRmIlww8n86vCvezz5E0XdVmnTStOL2Z66AcNVdiv_NLjWy7Zuobo77aOjxWYvZppBX45fqAt5Mi9MMoik">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Apple TV top badge -->
+<div class="absolute top-3 right-3 text-white/80 text-xs font-semibold flex items-center">
+              tv
+            </div>
+<!-- Right-aligned Title Artwork -->
+<div class="absolute right-4 top-1/2 -translate-y-1/2 text-right">
+<span class="text-white font-extrabold text-xl tracking-tighter uppercase drop-shadow-md">BROTHERS</span>
+</div>
+<!-- Bottom episode progress -->
+<footer class="absolute bottom-3 inset-x-3.5 flex items-center justify-between text-xs font-medium text-white/90">
+<div class="flex items-center space-x-2">
+<svg class="w-3 h-3 fill-current text-white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+<span class="text-white/80">S1, E4 • 22m</span>
+</div>
+<button aria-label="More options" class="text-white/60 hover:text-white p-1" type="button">
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"></path></svg>
+</button>
+</footer>
+</article>
+</div>
+</section>
+<!-- END: ContinueWatchingRow -->
+<!-- BEGIN: Top10Row -->
+<section aria-label="Top 10 TV Shows" class="w-full">
+<!-- Row Header -->
+<header class="flex items-center space-x-1.5 mb-2.5 group cursor-pointer w-fit">
+<h2 class="text-xl font-bold tracking-tight text-white/95 group-hover:text-white">Top 10 TV Shows on Apple TV</h2>
+<svg class="w-4 h-4 text-white/60 group-hover:translate-x-1 transition duration-150 stroke-current stroke-[2.5]" fill="none" viewBox="0 0 24 24">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</header>
+<!-- Vertical Cards Grid with Rank Numbers -->
+<div class="grid grid-cols-6 gap-6 w-full">
+<!-- Rank 1: Stick -->
+<article class="relative h-[225px] rounded-2xl overflow-hidden bg-cardBg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="vertical-rank-card">
+<img alt="Stick poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrSXKXq80mtB_ZUhNTm8bCxwjx0nBfX7iooG3FrIf-_7G2T0w8QeZ8EBBDII-t2a2GlZnftmmfWdkGLyTaIk7DPsciH-_TxhLYTeUjMrETQhULPeTsBdwYQnNMC2HMy5N0VZo3JDvhibykIaNrf98N9GDpLrVnngOJrb2D5CKCqWBHhLIzdgZ1Zf5rNg-DPyJeFTNAlSo9z3hZ4j_JSCBHr7-BkGOKw9v2HvLvAQo">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Large Rank Overlay -->
+<div class="absolute top-2 left-3 text-[42px] font-bold text-white/95 number-rank">1</div>
+<!-- Card Details -->
+<footer class="absolute bottom-2.5 inset-x-0 text-center flex flex-col items-center">
+<span class="text-white font-extrabold text-lg tracking-tight leading-tight">Stick</span>
+<span class="text-[11px] text-subText font-medium">Comedy</span>
+</footer>
+</article>
+<!-- Rank 2: Nocturne -->
+<article class="relative h-[225px] rounded-2xl overflow-hidden bg-cardBg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="vertical-rank-card">
+<img alt="Nocturne poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpi3WCVZpi_cx0VCi8HZ8_gVjnnd4ZSmsl56gYm45mJ2vJX2V0Flc9T5kql8EAuSBj6xsCdYNYYxmrfTMxfvb97E6i7EzectEO7kBPJbqixAGHfJC7_WJwJn7XLSabmQpc-IgdeS449geX8UXjAcqLESQ6-sRMqOEO45iJq8fjqMlk06ExY0Ejgj3R7wP8pftVgFnQJlrAfpcfgzLO8gPeD_vlVy1lo2DNeJZT0is">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Large Rank Overlay -->
+<div class="absolute top-2 left-3 text-[42px] font-bold text-white/95 number-rank">2</div>
+<!-- Card Details -->
+<footer class="absolute bottom-2.5 inset-x-0 text-center flex flex-col items-center">
+<span class="text-white font-extrabold text-sm tracking-widest uppercase leading-tight">NOCTURNE</span>
+<span class="text-[11px] text-subText font-medium">Crime</span>
+</footer>
+</article>
+<!-- Rank 3: Ted Lasso -->
+<article class="relative h-[225px] rounded-2xl overflow-hidden bg-cardBg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="vertical-rank-card">
+<img alt="Ted Lasso poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDuc199U9d7eFCvXoYTKgM6MB9aihPtF43ZxmzrnGRhRSVI-xhFik7LTvDpJ2byaY6si496rMjf4kHtXEMcQkFHcBf5wmP2HnDSQw6qht6kvpDZQtq8xoZPA_bgo7iyK_IYayGgzZE6_hRrqlRCyhe7iyrc5_FaSwj5VnDNoxJrC5rR-sVH_-5AP1k7Mg8_FLuFuSivNkmAZ5c38bk6gQ_bftOwAWnbdA0RZrwh3Iw">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Sticky note detail recreation -->
+<div class="absolute top-12 inset-x-0 flex justify-center">
+<span class="bg-yellow-300 text-black font-extrabold text-[9px] px-2 py-0.5 shadow rotate-[-4deg] rounded-sm">BELIEVE</span>
+</div>
+<!-- Large Rank Overlay -->
+<div class="absolute top-2 left-3 text-[42px] font-bold text-white/95 number-rank">3</div>
+<!-- Card Details -->
+<footer class="absolute bottom-2.5 inset-x-0 text-center flex flex-col items-center">
+<span class="text-white font-extrabold text-sm uppercase tracking-wider leading-tight">TED LASSO</span>
+<span class="text-[11px] text-subText font-medium">Comedy</span>
+</footer>
+</article>
+<!-- Rank 4: Slow Horses -->
+<article class="relative h-[225px] rounded-2xl overflow-hidden bg-cardBg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="vertical-rank-card">
+<img alt="Slow Horses poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 filter hue-rotate-30" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBR5Duki6IEqvUcmZzddNfn1dgW46csp7h4_Vr_-i9aWJE0gMSVuVBewzpci8_XAyh1AEd1TQKaeccjDk0UF5k2RyIhlKyEuWmhkUxdrjHCBnPQ9hJ3s8hafqVvZbrkfxB75Oa6yEKdLXcj8aJubjng5q0EBePr16EF3VsKTh239rJ6Nea-4NtC-H0FAabM-GjH4qPZKfG6w-YHprnoWwsVVS8OjoN4l4KMuBF3gR0">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Large Rank Overlay -->
+<div class="absolute top-2 left-3 text-[42px] font-bold text-white/95 number-rank">4</div>
+<!-- Card Details -->
+<footer class="absolute bottom-2.5 inset-x-0 text-center flex flex-col items-center">
+<span class="text-white font-extrabold text-sm uppercase tracking-tight leading-tight">SLOW HORSES</span>
+<span class="text-[11px] text-subText font-medium">Thriller</span>
+</footer>
+</article>
+<!-- Rank 5: Silo -->
+<article class="relative h-[225px] rounded-2xl overflow-hidden bg-cardBg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="vertical-rank-card">
+<img alt="Silo poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuADPmCEX_5AQ-DCkcZFWoArv8SPs70hwbMUoop93w4lWcVVKYE3co6vP52LzZOcO7VFAyAP8YAZ36pQY7QK8oZutpvH6b9FAl69f_kUfG9n0_oX9GYbgPRCKPirGjenGT5BzIVJmRHVZB_06lQ8l-pSRVBgvSxxZpo2yxwapwa2CcvVuaxL6UkgTA8U_MjthTHsp9bVz8ReA2YEg3wjxscxuppQOSWJ8-j3CkbDXWI">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Large Rank Overlay -->
+<div class="absolute top-2 left-3 text-[42px] font-bold text-white/95 number-rank">5</div>
+<!-- Card Details -->
+<footer class="absolute bottom-2.5 inset-x-0 text-center flex flex-col items-center">
+<span class="text-white font-extrabold text-sm tracking-[0.25em] uppercase leading-tight pl-1">S I L O</span>
+<span class="text-[11px] text-subText font-medium">Sci-Fi</span>
+</footer>
+</article>
+<!-- Rank 6: Brothers -->
+<article class="relative h-[225px] rounded-2xl overflow-hidden bg-cardBg border border-white/5 group hover:border-white/40 transition duration-200" data-purpose="vertical-rank-card">
+<img alt="Brothers poster" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBbAAZ9uLPU01r6ggslrIgWQzDivbYGL3x_gqlccyojZzz57LzfXCV-0HSt7U4p6zAXS3JGp_t9QUkp6eT-YxhPVDEyp8MapdK0UL6wI-h8k2mYUcq8_fIyDruJthTPxK8MdBIAjbAlmuJXprPq2YW9xnJd1JlHq0gPX9Taz_ERDVLRMtQwe-kOqYQPmd7dvCjS9fGp9T7Izp2tDv5kUyJE5rG7FyLnOLxaNJzQbv8">
+<div class="absolute inset-0 card-gradient-overlay"></div>
+<!-- Large Rank Overlay -->
+<div class="absolute top-2 left-3 text-[42px] font-bold text-white/95 number-rank">6</div>
+<!-- Card Details -->
+<footer class="absolute bottom-2.5 inset-x-0 text-center flex flex-col items-center">
+<span class="text-white font-black text-sm uppercase tracking-tight leading-tight">BROTHERS</span>
+<span class="text-[11px] text-subText font-medium">Comedy</span>
+</footer>
+</article>
+</div>
+</section>
+<!-- END: Top10Row -->
+</div>
+<!-- END: RowsSection -->
+</main>
+<!-- END: MainContainer -->
+
+
+</body></html>

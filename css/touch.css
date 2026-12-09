@@ -1,0 +1,523 @@
+/**
+ * Touch / pointer layout overrides (phone, tablet, Mac, desktop browser).
+ * Gated by html[data-layout="touch"] from js/platform.js.
+ * TV (data-layout=tv) keeps css/app.css 1920×1080 defaults unchanged.
+ */
+
+html[data-layout="touch"] {
+  --touch-gutter: 20px;
+  --touch-gutter-sm: 16px;
+  --touch-hero-h: min(42vh, 280px);
+  --touch-card-landscape-w: min(72vw, 280px);
+  --touch-card-portrait-w: min(40vw, 140px);
+  --touch-card-compact-w: min(28vw, 112px);
+  --touch-title: 26px;
+  --touch-body: 16px;
+  /* Login component tokens (design-system layer) */
+  --login-card-max: 100%;
+  --login-card-pad-y: 20px;
+  --login-card-pad-x: 16px;
+  --login-title-size: 1.375rem;
+  --login-body-size: 0.875rem;
+  --login-label-size: 0.8125rem;
+  --login-input-size: 1rem;
+  --login-control-min: var(--size-element-md);
+  --login-field-gap: 16px;
+  --login-logo-width: min(180px, 48vw);
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
+
+html[data-layout="touch"] body {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-size: var(--touch-body);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html[data-layout="touch"].capacitor body,
+html[data-layout="touch"][data-platform="ios"] body,
+html[data-layout="touch"][data-platform="ipados"] body,
+html[data-layout="touch"][data-platform="mac"] body {
+  padding:
+    env(safe-area-inset-top, 0)
+    env(safe-area-inset-right, 0)
+    env(safe-area-inset-bottom, 0)
+    env(safe-area-inset-left, 0);
+}
+
+html[data-layout="touch"] #app {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+}
+
+html[data-layout="touch"] .screen {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  height: auto;
+}
+
+html[data-layout="touch"] .screen.active {
+  display: block;
+}
+html[data-layout="touch"] #screen-login.active {
+  display: flex;
+}
+
+/* —— Login (form-first streaming pattern) —— */
+html[data-layout="touch"] #screen-login {
+  overflow: auto;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--touch-gutter-sm) 0;
+  box-sizing: border-box;
+  scroll-padding-bottom: 40dvh;
+}
+html[data-layout="touch"] #login-pair-panel {
+  display: none !important;
+}
+html[data-layout="touch"] .login-layout {
+  width: 100%;
+  max-width: 100%;
+  padding: var(--touch-gutter-sm);
+  box-sizing: border-box;
+  align-items: stretch;
+}
+html[data-layout="touch"] .login-logo {
+  width: var(--login-logo-width);
+  align-self: center;
+  margin-bottom: 8px;
+}
+html[data-layout="touch"] .brand-logo {
+  height: auto;
+  max-height: 48px;
+}
+html[data-layout="touch"] .login-card {
+  width: min(100%, var(--login-card-max));
+  max-width: 100%;
+  margin: 0 auto;
+  padding: var(--login-card-pad-y) var(--login-card-pad-x);
+  box-sizing: border-box;
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+}
+html[data-layout="touch"] .login-card h1 {
+  margin: 0 0 6px;
+  font-size: var(--login-title-size);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.2;
+}
+html[data-layout="touch"] .login-card > p.muted {
+  margin: 0 0 var(--login-field-gap);
+  font-size: var(--login-body-size);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+html[data-layout="touch"] .login-card label {
+  display: block;
+  margin-top: var(--login-field-gap);
+}
+html[data-layout="touch"] .login-card label span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--login-label-size);
+  color: var(--color-text-secondary);
+}
+html[data-layout="touch"] .login-card input {
+  width: 100%;
+  min-height: var(--login-control-min);
+  padding: 12px 14px;
+  font-size: var(--login-input-size);
+  box-sizing: border-box;
+  background: var(--color-background-input);
+  color: var(--color-text-primary);
+  border: 2px solid transparent;
+  border-radius: var(--radius-element);
+}
+html[data-layout="touch"] .login-card input:focus {
+  border-color: var(--focus-outline-color);
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+html[data-layout="touch"] .login-server-hints {
+  gap: 8px;
+  margin-top: 8px;
+}
+html[data-layout="touch"] .login-server-hint {
+  min-height: var(--login-control-min);
+  font-size: var(--login-label-size);
+  padding: 8px 12px;
+}
+html[data-layout="touch"] #login-form .btn.primary,
+html[data-layout="touch"] #login-form .btn.ghost {
+  width: 100%;
+  min-height: var(--login-control-min);
+  margin-top: var(--login-field-gap);
+  font-size: var(--login-input-size);
+}
+html[data-layout="touch"] #login-form .btn.ghost {
+  margin-top: 10px;
+}
+html[data-layout="touch"] #login-error {
+  font-size: var(--login-body-size);
+  color: var(--color-text-error);
+}
+
+/* —— Top bar / nav —— */
+html[data-layout="touch"] .top-bar {
+  position: sticky;
+  top: 0;
+  height: auto;
+  min-height: 56px;
+  padding: 8px var(--touch-gutter);
+  gap: 12px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+html[data-layout="touch"] .top-bar::before {
+  height: 80px;
+}
+html[data-layout="touch"] .top-nav {
+  order: 3;
+  flex: 1 1 100%;
+  margin: 0;
+  justify-content: flex-start;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+html[data-layout="touch"] .nav-pill {
+  padding: 8px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+html[data-layout="touch"] .top-actions {
+  margin-left: auto;
+}
+
+/* —— Home scroll / hero —— */
+html[data-layout="touch"] .home-scroll {
+  position: relative;
+  inset: auto;
+  overflow-x: hidden;
+  overflow-y: visible;
+}
+html[data-layout="touch"] .hero {
+  height: var(--touch-hero-h);
+  min-height: 200px;
+}
+html[data-layout="touch"] .hero-meta {
+  left: var(--touch-gutter);
+  right: var(--touch-gutter);
+  top: auto;
+  bottom: 16px;
+  width: auto;
+  max-width: none;
+}
+html[data-layout="touch"] .hero-meta h2 {
+  font-size: var(--touch-title);
+  line-height: 1.15;
+  max-width: 100%;
+}
+html[data-layout="touch"] .hero-synopsis {
+  max-width: 100%;
+  font-size: 14px;
+  -webkit-line-clamp: 2;
+}
+html[data-layout="touch"] .hero-meta-line {
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+html[data-layout="touch"] .hero-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html[data-layout="touch"] .rows {
+  padding: 0 var(--touch-gutter) 48px;
+}
+html[data-layout="touch"] .row-title {
+  font-size: 18px;
+}
+html[data-layout="touch"] .row-shelf {
+  -webkit-overflow-scrolling: touch;
+}
+html[data-layout="touch"] .status-line {
+  left: var(--touch-gutter);
+  right: var(--touch-gutter);
+  font-size: 13px;
+}
+
+/* —— Cards —— */
+html[data-layout="touch"] .card.landscape {
+  width: var(--touch-card-landscape-w);
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+html[data-layout="touch"] .card.portrait {
+  width: var(--touch-card-portrait-w);
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+html[data-layout="touch"] .card.compact {
+  width: var(--touch-card-compact-w);
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+html[data-layout="touch"] .card:focus {
+  transform: scale(1.03);
+}
+html[data-layout="touch"] .card-label {
+  font-size: 13px;
+  bottom: 8px;
+  padding: 0 8px;
+}
+html[data-layout="touch"] .card.landscape .card-label {
+  font-size: 14px;
+}
+html[data-layout="touch"] .card-rank {
+  font-size: 28px;
+}
+html[data-layout="touch"] .shelf-grid {
+  padding-left: var(--touch-gutter);
+  padding-right: var(--touch-gutter);
+}
+html[data-layout="touch"] .shelf-grid-inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+html[data-layout="touch"] .shelf-grid .card,
+html[data-layout="touch"] .shelf-grid .card.portrait,
+html[data-layout="touch"] .shelf-grid .card.compact {
+  width: 100%;
+}
+
+/* —— Hover preview → compact sheet on touch —— */
+html[data-layout="touch"] .card-hover,
+html[data-layout="touch"] .card-hover.landscape {
+  width: min(100vw - 32px, 360px);
+  max-width: calc(100vw - 32px);
+  left: 16px !important;
+  right: 16px;
+  margin: 0 auto;
+}
+
+/* —— Modals —— */
+html[data-layout="touch"] .modal {
+  align-items: flex-end;
+  padding: var(--touch-gutter-sm);
+  box-sizing: border-box;
+}
+html[data-layout="touch"] .modal-card,
+html[data-layout="touch"] .modal-card.search-card {
+  width: min(100%, 640px);
+  max-width: 100%;
+  max-height: min(90dvh, 860px);
+  padding: 24px;
+  box-sizing: border-box;
+  overflow: auto;
+}
+html[data-layout="touch"] .modal-card h2 {
+  font-size: 24px;
+  margin-bottom: 16px;
+}
+html[data-layout="touch"] .search-hit .name {
+  font-size: 16px;
+}
+html[data-layout="touch"] .search-results {
+  max-height: min(50dvh, 400px);
+}
+
+/* —— Settings / episodes screens —— */
+html[data-layout="touch"] #screen-settings,
+html[data-layout="touch"] #screen-episodes {
+  padding: 24px var(--touch-gutter);
+  overflow: auto;
+  box-sizing: border-box;
+}
+html[data-layout="touch"] .settings-header h1 {
+  font-size: 28px;
+}
+html[data-layout="touch"] .settings-layout,
+html[data-layout="touch"] .episodes-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: auto;
+  min-height: 0;
+}
+html[data-layout="touch"] .settings-nav,
+html[data-layout="touch"] .episodes-seasons {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  height: auto;
+  max-height: none;
+  -webkit-overflow-scrolling: touch;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+html[data-layout="touch"] .settings-nav-item {
+  flex: 0 0 auto;
+  font-size: 15px;
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+html[data-layout="touch"] .settings-main,
+html[data-layout="touch"] .episodes-list {
+  min-width: 0;
+  width: 100%;
+  overflow: auto;
+}
+
+/* —— Title detail / episode rows —— */
+html[data-layout="touch"] #screen-title .title-scroll,
+html[data-layout="touch"] #screen-title {
+  padding: 24px var(--touch-gutter) 48px;
+  box-sizing: border-box;
+  overflow: auto;
+}
+html[data-layout="touch"] .title-detail-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+html[data-layout="touch"] .title-ep-row {
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 10px 12px;
+  padding: 14px 8px;
+}
+html[data-layout="touch"] .title-ep-num {
+  font-size: 22px;
+  grid-row: 1 / span 2;
+}
+html[data-layout="touch"] .title-ep-thumb-wrap {
+  width: 100%;
+  max-width: 220px;
+  grid-column: 2;
+}
+html[data-layout="touch"] .title-ep-body {
+  grid-column: 2;
+}
+
+/* —— Player —— */
+html[data-layout="touch"] .player-panel {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: none;
+  max-height: min(55dvh, 420px);
+  border-radius: 16px 16px 0 0;
+  padding: 16px var(--touch-gutter) calc(16px + env(safe-area-inset-bottom, 0));
+  box-sizing: border-box;
+}
+html[data-layout="touch"] .player-panel h3 {
+  font-size: 18px;
+}
+html[data-layout="touch"] .player-action {
+  font-size: 15px;
+  min-height: 44px;
+  padding: 10px 14px;
+}
+html[data-layout="touch"] .player-transport button,
+html[data-layout="touch"] #player-play,
+html[data-layout="touch"] #player-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* —— Splash —— */
+html[data-layout="touch"] .splash-mark,
+html[data-layout="touch"] .splash-clip {
+  max-width: min(280px, 70vw);
+}
+html[data-layout="touch"] .splash-logo {
+  max-width: 100%;
+  height: auto;
+}
+
+/* —— Phone density —— */
+@media (max-width: 900px) {
+  html[data-layout="touch"] {
+    --touch-gutter: 16px;
+    --touch-title: 22px;
+    --login-card-max: 100%;
+    --login-title-size: 1.375rem;
+    --login-card-pad-x: 16px;
+  }
+  html[data-layout="touch"] .modal {
+    padding: 0;
+  }
+  html[data-layout="touch"] .modal-card,
+  html[data-layout="touch"] .modal-card.search-card {
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    max-height: 92dvh;
+  }
+}
+
+/* —— Tablet / Mac roomier —— */
+@media (min-width: 901px) {
+  html[data-layout="touch"] {
+    --touch-gutter: 28px;
+    --touch-hero-h: min(48vh, 360px);
+    --touch-card-landscape-w: min(40vw, 320px);
+    --touch-card-portrait-w: min(22vw, 160px);
+    --touch-title: 32px;
+    --login-card-max: 440px;
+    --login-title-size: 1.75rem;
+    --login-card-pad-y: 28px;
+    --login-card-pad-x: 28px;
+    --login-field-gap: 20px;
+    --login-logo-width: 200px;
+  }
+  html[data-layout="touch"] .top-nav {
+    order: 0;
+    flex: 0 1 auto;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  html[data-layout="touch"] .settings-layout,
+  html[data-layout="touch"] .episodes-layout {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) 1fr;
+  }
+  html[data-layout="touch"] .settings-nav,
+  html[data-layout="touch"] .episodes-seasons {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  html[data-layout="touch"] .title-ep-row {
+    grid-template-columns: 56px minmax(160px, 220px) minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  html[data-layout="touch"] .title-ep-num {
+    grid-row: auto;
+  }
+  html[data-layout="touch"] .title-ep-thumb-wrap {
+    grid-column: auto;
+    max-width: none;
+  }
+  html[data-layout="touch"] .title-ep-body {
+    grid-column: auto;
+  }
+  html[data-layout="touch"] .modal {
+    align-items: center;
+  }
+}

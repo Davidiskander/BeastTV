@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "bea437b4-1707-48b6-9dec-de580d97559c",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/david/BeastTV/docs/archify/beasttv-target.architecture.json",
+  "output": "/Users/david/BeastTV/docs/archify/beasttv-target.architecture.html",
+  "specification": {
+    "sha256": "bfb21f3665ba54f62d1800826a7c6154f6a2b3cf6a8ff8fe19feefad81b5ae91",
+    "bytes": 3903
+  },
+  "artifact": {
+    "sha256": "2516224d36144440126c12b2f497a44a46ceda7242a98167ba9c0681e79384d2",
+    "bytes": 958823
+  }
+}
