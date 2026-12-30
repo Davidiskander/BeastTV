@@ -16,6 +16,10 @@
   var startOverPlay = false;
   var progressBoundVideo = null;
   var epgTimer = null;
+  var orientationLocked = false;
+  var forcedLandscape = false;
+  var lastSubtitleIndex = 0;
+  var preferredSubtitlesOn = false;
 
   function els() {
     return {
@@ -35,6 +39,8 @@
       timeRem: document.getElementById('player-time-rem'),
       speedBtn: document.getElementById('player-speed'),
       audioBtn: document.getElementById('player-audio'),
+      subsBtn: document.getElementById('player-subs'),
+      subsLabel: document.getElementById('player-subs-label'),
       episodesBtn: document.getElementById('player-episodes'),
       nextBtn: document.getElementById('player-next'),
       seriesActions: document.getElementById('player-series-actions'),
@@ -52,7 +58,8 @@
     if (overlayTimer) clearTimeout(overlayTimer);
     if (sticky) return;
     overlayTimer = setTimeout(function () {
-      if (panel) return;
+      // Keep controls up while a panel is open or playback is paused.
+      if (panel || (e.video.paused && e.video.currentTime > 0)) return;
       e.overlay.classList.remove('visible');
     }, 3500);
   }
@@ -328,6 +335,96 @@
     });
   }
 
+  function listTextTracks() {
+    var video = els().video;
+    if (!video || !video.textTracks) return [];
+    return Array.prototype.slice.call(video.textTracks).filter(function (t) {
+      return !t.kind || t.kind === 'subtitles' || t.kind === 'captions';
+    });
+  }
+
+  function showingSubtitleIndex() {
+    var tracks = listTextTracks();
+    for (var i = 0; i < tracks.length; i++) {
+      if (tracks[i].mode === 'showing') return i;
+    }
+    return -1;
+  }
+
+  function persistSubtitlePref(on) {
+    preferredSubtitlesOn = !!on;
+    if (!global.CinemaProfiles || !CinemaProfiles.getActive) return;
+    var profile = CinemaProfiles.getActive();
+    if (!profile) return;
+    try {
+      CinemaProfiles.updateProfile(profile.id, function (p) {
+        p.subtitlesOn = !!on;
+      });
+    } catch (err) {
+      /* ignore quota / missing profile */
+    }
+  }
+
+  function readSubtitlePref() {
+    if (!global.CinemaProfiles || !CinemaProfiles.getActive) return false;
+    var profile = CinemaProfiles.getActive();
+    return !!(profile && profile.subtitlesOn);
+  }
+
+  function syncSubtitleButton() {
+    var e = els();
+    if (!e.subsBtn) return;
+    var tracks = listTextTracks();
+    var on = showingSubtitleIndex() >= 0;
+    e.subsBtn.disabled = tracks.length === 0;
+    e.subsBtn.classList.toggle('is-disabled', tracks.length === 0);
+    e.subsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    e.subsBtn.setAttribute(
+      'aria-label',
+      tracks.length ? (on ? 'Hide subtitles' : 'Show subtitles') : 'No subtitles available'
+    );
+    if (e.subsLabel) e.subsLabel.textContent = on ? 'Subtitles on' : 'Subtitles off';
+  }
+
+  function applySubtitleChoice(index) {
+    var tracks = listTextTracks();
+    tracks.forEach(function (tt, idx) {
+      tt.mode = index === idx ? 'showing' : 'disabled';
+    });
+    if (index >= 0) lastSubtitleIndex = index;
+    persistSubtitlePref(index >= 0);
+    syncSubtitleButton();
+  }
+
+  function applyPreferredSubtitles() {
+    preferredSubtitlesOn = readSubtitlePref();
+    var tracks = listTextTracks();
+    if (!tracks.length) {
+      syncSubtitleButton();
+      return;
+    }
+    if (preferredSubtitlesOn) {
+      var idx = lastSubtitleIndex >= 0 && lastSubtitleIndex < tracks.length ? lastSubtitleIndex : 0;
+      applySubtitleChoice(idx);
+    } else {
+      tracks.forEach(function (tt) {
+        tt.mode = 'disabled';
+      });
+      syncSubtitleButton();
+    }
+  }
+
+  function toggleSubtitles() {
+    var tracks = listTextTracks();
+    if (!tracks.length) return;
+    if (showingSubtitleIndex() >= 0) applySubtitleChoice(-1);
+    else {
+      var idx = lastSubtitleIndex >= 0 && lastSubtitleIndex < tracks.length ? lastSubtitleIndex : 0;
+      applySubtitleChoice(idx);
+    }
+    showOverlay();
+  }
+
   function openAudioPanel() {
     var tracks = [];
     if (hls && hls.audioTracks && hls.audioTracks.length) {
@@ -341,14 +438,12 @@
       });
     }
     var video = els().video;
-    var textTracks = video.textTracks ? Array.prototype.slice.call(video.textTracks) : [];
+    var textTracks = listTextTracks();
     tracks.push({
       type: 'sub',
       index: -1,
       label: 'Subtitles Off',
-      selected: !textTracks.some(function (t) {
-        return t.mode === 'showing';
-      }),
+      selected: showingSubtitleIndex() < 0,
     });
     textTracks.forEach(function (t, i) {
       tracks.push({
@@ -384,9 +479,7 @@
           hls.audioTrack = t.index;
         }
         if (t.type === 'sub') {
-          textTracks.forEach(function (tt, idx) {
-            tt.mode = t.index === idx ? 'showing' : 'disabled';
-          });
+          applySubtitleChoice(t.index);
         }
         closePanel();
       });
@@ -503,7 +596,83 @@
     episodeIndex = -1;
   }
 
+  function isTouchLayout() {
+    if (global.CinemaPlatform && typeof CinemaPlatform.layout === 'function') {
+      return CinemaPlatform.layout() === 'touch';
+    }
+    return (
+      typeof document !== 'undefined' &&
+      document.documentElement &&
+      document.documentElement.getAttribute('data-layout') === 'touch'
+    );
+  }
+
+  function isNarrowPhone() {
+    return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+  }
+
+  function isPortrait() {
+    if (typeof window === 'undefined') return true;
+    if (window.matchMedia && window.matchMedia('(orientation: portrait)').matches) return true;
+    return window.innerHeight > window.innerWidth;
+  }
+
+  function enterTouchLandscape() {
+    var screenEl = els().screen;
+    if (!screenEl || !isTouchLayout()) return;
+    screenEl.classList.add('is-touch-player');
+    forcedLandscape = false;
+    orientationLocked = false;
+
+    var orient = typeof screen !== 'undefined' && screen.orientation;
+    if (orient && typeof orient.lock === 'function') {
+      try {
+        var lockResult = orient.lock('landscape');
+        if (lockResult && typeof lockResult.then === 'function') {
+          lockResult
+            .then(function () {
+              orientationLocked = true;
+            })
+            .catch(function () {
+              if (isNarrowPhone() && isPortrait()) {
+                forcedLandscape = true;
+                screenEl.classList.add('is-forced-landscape');
+              }
+            });
+        } else {
+          orientationLocked = true;
+        }
+      } catch (err) {
+        if (isNarrowPhone() && isPortrait()) {
+          forcedLandscape = true;
+          screenEl.classList.add('is-forced-landscape');
+        }
+      }
+    } else if (isNarrowPhone() && isPortrait()) {
+      forcedLandscape = true;
+      screenEl.classList.add('is-forced-landscape');
+    }
+  }
+
+  function exitTouchLandscape() {
+    var screenEl = document.getElementById('screen-player');
+    if (screenEl) {
+      screenEl.classList.remove('is-touch-player', 'is-forced-landscape');
+    }
+    if (orientationLocked) {
+      try {
+        var orient = typeof screen !== 'undefined' && screen.orientation;
+        if (orient && typeof orient.unlock === 'function') orient.unlock();
+      } catch (err) {
+        /* ignore */
+      }
+    }
+    orientationLocked = false;
+    forcedLandscape = false;
+  }
+
   function exit() {
+    exitTouchLandscape();
     stop();
     if (typeof onExit === 'function') onExit();
   }
@@ -591,6 +760,7 @@
     if (e.scrub) list.push(e.scrub);
     if (e.speedBtn) list.push(e.speedBtn);
     if (e.audioBtn) list.push(e.audioBtn);
+    if (e.subsBtn && !e.subsBtn.disabled) list.push(e.subsBtn);
     if (!e.seriesActions.hidden) {
       if (e.episodesBtn) list.push(e.episodesBtn);
       if (e.nextBtn) list.push(e.nextBtn);
@@ -611,6 +781,20 @@
     showOverlay(!!panel);
   }
 
+  // Up / down jump between control rows: close, transport, timeline, actions.
+  function moveZone(action) {
+    var e = els();
+    var rows = [e.closeBtn, e.playBtn, e.scrub, e.speedBtn];
+    var active = document.activeElement;
+    var row = 1;
+    if (active === e.closeBtn) row = 0;
+    else if (active === e.scrub) row = 2;
+    else if (active && active.classList.contains('player-action')) row = 3;
+    var next = Math.max(0, Math.min(rows.length - 1, row + (action === 'UP' ? -1 : 1)));
+    if (next !== row) rows[next].focus();
+    showOverlay();
+  }
+
   function wireUi() {
     if (wired) return;
     wired = true;
@@ -625,31 +809,79 @@
     e.closeBtn.addEventListener('click', exit);
     e.speedBtn.addEventListener('click', cycleSpeed);
     e.audioBtn.addEventListener('click', openAudioPanel);
+    if (e.subsBtn) e.subsBtn.addEventListener('click', toggleSubtitles);
     e.episodesBtn.addEventListener('click', openEpisodesPanel);
     e.nextBtn.addEventListener('click', function () {
       playNextEpisode();
     });
-    e.scrub.addEventListener('click', function (ev) {
+    function seekToPointer(ev) {
       var video = e.video;
       if (!isFinite(video.duration) || video.duration <= 0) return;
       var rect = e.scrub.getBoundingClientRect();
       var pct = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
       video.currentTime = pct * video.duration;
       updateScrub();
+      showOverlay();
+    }
+    e.scrub.addEventListener('click', function (ev) {
+      // detail 0 means the remote or keyboard "clicked": there is no position.
+      if (!ev.detail) {
+        togglePlay();
+        return;
+      }
+      seekToPointer(ev);
       checkpoint();
-      showOverlay();
     });
-    e.screen.addEventListener('mousemove', function () {
-      showOverlay();
+    // Drag to scrub with a finger or mouse.
+    var dragging = false;
+    e.scrub.addEventListener('pointerdown', function (ev) {
+      dragging = true;
+      e.scrub.classList.add('is-dragging');
+      if (e.scrub.setPointerCapture) {
+        try { e.scrub.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
+      }
+      seekToPointer(ev);
+    });
+    e.scrub.addEventListener('pointermove', function (ev) {
+      if (dragging) seekToPointer(ev);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (name) {
+      e.scrub.addEventListener(name, function () {
+        dragging = false;
+        e.scrub.classList.remove('is-dragging');
+      });
+    });
+    // Only a real mouse reveals on movement. A finger tap also emits mousemove,
+    // which used to show and then instantly hide the controls.
+    e.screen.addEventListener('pointermove', function (ev) {
+      if (ev.pointerType === 'mouse') showOverlay();
     });
     e.screen.addEventListener('click', function (ev) {
-      if (ev.target === e.video || ev.target === e.overlay || ev.target === e.screen) {
-        if (e.overlay.classList.contains('visible') && !panel) hideOverlay();
-        else showOverlay();
+      if (ev.target.closest && ev.target.closest('button, .player-panel')) {
+        if (!panel) showOverlay();
+        return;
       }
+      if (panel) closePanel();
+      else if (e.overlay.classList.contains('visible')) hideOverlay();
+      else showOverlay();
     });
     e.video.addEventListener('play', updatePlayIcon);
+    e.video.addEventListener('play', function () {
+      showOverlay();
+    });
+    e.video.addEventListener('ended', function () {
+      if (!currentStream || currentStream.kind === 'live') return;
+      checkpoint();
+      // Autoplay the next episode; otherwise return to where you came from.
+      if (!playNextEpisode()) exit();
+    });
     e.video.addEventListener('timeupdate', updateScrub);
+    e.video.addEventListener('loadedmetadata', applyPreferredSubtitles);
+    if (e.video.textTracks && e.video.textTracks.addEventListener) {
+      e.video.textTracks.addEventListener('addtrack', function () {
+        applyPreferredSubtitles();
+      });
+    }
   }
 
   function play(household, stream, exitCb, options) {
@@ -671,6 +903,7 @@
     pendingResume = startOverPlay ? 0 : CinemaLibrary.getProgress(currentStream) || 0;
     if (startOverPlay) currentStream.progress = 0;
     var e = els();
+    enterTouchLandscape();
     setTitle();
     startEpg();
     setSeriesChrome(episodeList.length > 0 || stream.kind === 'episode');
@@ -682,12 +915,15 @@
     attachSource(e.video, url)
       .then(function () {
         applyPendingResume(e.video);
+        applyPreferredSubtitles();
         if (uiTimer) clearInterval(uiTimer);
         trackProgress(currentStream, e.video);
         if (pendingResume <= 0) checkpoint();
         updatePlayIcon();
         updateScrub();
         uiTimer = setInterval(updateScrub, 500);
+        setTimeout(applyPreferredSubtitles, 400);
+        setTimeout(syncSubtitleButton, 1200);
       })
       .catch(function (err) {
         console.warn('Playback failed', err && err.message ? err.message : err);
@@ -740,6 +976,12 @@
       return true;
     }
     if (!e.overlay.classList.contains('visible') && !panel) {
+      // Left / right skip immediately, even with the controls hidden.
+      if ((action === 'LEFT' || action === 'RIGHT') && currentStream && currentStream.kind !== 'live') {
+        e.scrub.focus();
+        seekBy(action === 'LEFT' ? -10 : 10);
+        return true;
+      }
       showOverlay();
       focusDefault();
       return true;
@@ -770,7 +1012,8 @@
       return true;
     }
     if (action === 'UP' || action === 'DOWN') {
-      moveFocus(action);
+      if (panel) moveFocus(action);
+      else moveZone(action);
       return true;
     }
     showOverlay();

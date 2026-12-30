@@ -66,11 +66,12 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<!-- Prefer HTTPS for auth; allow cleartext only for media / WebView IPTV streams -->
+	<!-- CapacitorHttp uses native URLSession (not WKWebView), so InWebContent alone
+	     cannot reach HTTP IPTV hosts like http://host:8080. Arbitrary loads required. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
-		<false/>
+		<true/>
 		<key>NSAllowsArbitraryLoadsForMedia</key>
 		<true/>
 		<key>NSAllowsArbitraryLoadsInWebContent</key>

@@ -24,6 +24,8 @@
       history: Array.isArray(p.history) ? p.history : [],
       hiddenCategories: Array.isArray(p.hiddenCategories) ? p.hiddenCategories.map(String) : [],
       hiddenItems: Array.isArray(p.hiddenItems) ? p.hiddenItems.map(String) : [],
+      themeId: p.themeId ? String(p.themeId) : '',
+      subtitlesOn: !!p.subtitlesOn,
     };
   }
 
@@ -49,6 +51,8 @@
           history: [],
           hiddenCategories: [],
           hiddenItems: [],
+          themeId: 'midnight-glacier',
+          subtitlesOn: false,
         },
       ],
       globalHiddenCategories: [],
@@ -131,6 +135,8 @@
       history: [],
       hiddenCategories: [],
       hiddenItems: [],
+      themeId: 'midnight-glacier',
+      subtitlesOn: false,
     };
     doc.profiles.push(profile);
     save(doc);

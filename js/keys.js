@@ -96,7 +96,12 @@
   function actionFromEvent(e) {
     const code = e.keyCode || e.which;
     if (ACTION_MAP[code]) return ACTION_MAP[code];
-    if (e.key === 'Backspace' || e.key === 'BrowserBack' || e.key === 'GoBack') return 'BACK';
+    if (e.key === 'Backspace') {
+      const t = e.target;
+      // Let text fields delete characters.
+      return t && /^(INPUT|TEXTAREA)$/.test(t.tagName) ? null : 'BACK';
+    }
+    if (e.key === 'BrowserBack' || e.key === 'GoBack') return 'BACK';
     return null;
   }
 

@@ -1,42 +1,277 @@
-/* Hallmark · checked: 2026-04-02 · genre: atmospheric (inferred)
- * floor: tokens · system: astryx-tokens · redesign: restyle · shape: app screen
- * built: the project · remote: tizen-allowlist · accent: beast-orange
- * waive: 44d fixed 1920x1080 TV canvas · focus: remote :focus (10-foot)
- * waive: size scale above Astryx md for TV hit targets
+/* Glass cinema tokens. Palettes switch on :root[data-theme].
+ * Error / warning / destructive colors stay constant across themes.
+ * Avoid color-mix: Tizen/webOS engines in the field may not support it.
  */
 
-:root {
-  /* Astryx semantic color — Beast dark cinema */
-  --color-accent: #ff7a12;
-  --color-accent-strong: #ff4d00;
-  --color-accent-soft: #ff8a1e;
-  --color-accent-muted: rgba(255, 122, 18, 0.14);
-  --color-on-accent: #0a1317;
+:root,
+:root[data-theme="midnight-glacier"] {
+  --theme-bg: #080f1c;
+  --theme-glass-tint: #b9d9f5;
+  --theme-text: #f4f8fc;
+  --theme-accent: #5ce1ff;
+  --theme-on-accent: #081018;
+  --theme-text-secondary: #b7c6d6;
 
-  --color-background-body: #0e1114;
-  --color-background-surface: #171a1e;
-  --color-background-card: #1e2228;
-  --color-background-muted: #14171b;
-  --color-background-input: #0f1215;
-  --color-background-inverted: #f3f1ef;
-  --color-overlay: rgba(14, 17, 20, 0.88);
+  --color-accent: #5ce1ff;
+  --color-accent-strong: #5ce1ff;
+  --color-accent-soft: #8aebff;
+  --color-accent-muted: rgba(92, 225, 255, 0.18);
+  --color-on-accent: #081018;
+
+  --color-background-body: #080f1c;
+  --color-background-surface: rgba(185, 217, 245, 0.13);
+  --color-background-card: rgba(185, 217, 245, 0.16);
+  --color-background-muted: #0b1424;
+  --color-background-input: #07101c;
+  --color-background-inverted: #f4f8fc;
+  --color-overlay: rgba(8, 15, 28, 0.88);
+  --color-scrim: rgba(8, 15, 28, 0.55);
+
+  --color-text-primary: #f4f8fc;
+  --color-text-secondary: #b7c6d6;
+  --color-text-disabled: #7f90a3;
+  --color-text-accent: #5ce1ff;
+  --color-on-dark: #f4f8fc;
+  --color-on-light: #081018;
+
+  --glass-surface: rgba(185, 217, 245, 0.13);
+  --glass-surface-strong: rgba(185, 217, 245, 0.22);
+  --glass-border: rgba(244, 248, 252, 0.28);
+  --glass-highlight: rgba(244, 248, 252, 0.42);
+  --glass-text-backing: rgba(8, 15, 28, 0.62);
+  --color-progress: #5ce1ff;
+
+  --color-border: rgba(244, 248, 252, 0.16);
+  --color-border-emphasized: rgba(244, 248, 252, 0.28);
+  --color-border-strong: rgba(244, 248, 252, 0.75);
+  --color-track: rgba(244, 248, 252, 0.28);
+  --color-skeleton: #4d5d70;
+
+  --color-body-15: rgba(8, 15, 28, 0.15);
+  --color-body-20: rgba(8, 15, 28, 0.2);
+  --color-body-30: rgba(8, 15, 28, 0.3);
+  --color-body-35: rgba(8, 15, 28, 0.35);
+  --color-body-40: rgba(8, 15, 28, 0.4);
+  --color-body-45: rgba(8, 15, 28, 0.45);
+  --color-body-55: rgba(8, 15, 28, 0.55);
+  --color-body-70: rgba(8, 15, 28, 0.7);
+  --color-body-75: rgba(8, 15, 28, 0.75);
+  --color-body-78: rgba(8, 15, 28, 0.78);
+  --color-body-80: rgba(8, 15, 28, 0.8);
+  --color-body-84: rgba(8, 15, 28, 0.84);
+  --color-body-88: rgba(8, 15, 28, 0.88);
+  --color-body-95: rgba(8, 15, 28, 0.95);
+  --color-body-96: rgba(8, 15, 28, 0.96);
+  --color-busy-veil: rgba(8, 15, 28, 0.55);
+  --color-busy-panel: rgba(14, 28, 46, 0.92);
+  --color-panel: rgba(12, 24, 40, 0.9);
+  --color-profiles-glow: rgba(92, 225, 255, 0.22);
+  --color-accent-panel: rgba(92, 225, 255, 0.25);
+  --focus-ring: 0 0 0 3px rgba(92, 225, 255, 0.45);
+}
+
+:root[data-theme="velvet-ember"] {
+  --theme-bg: #160d16;
+  --theme-glass-tint: #f2cadc;
+  --theme-text: #fff5f2;
+  --theme-accent: #ff956b;
+  --theme-on-accent: #1a0c10;
+  --theme-text-secondary: #e0c4cc;
+
+  --color-accent: #ff956b;
+  --color-accent-strong: #ff956b;
+  --color-accent-soft: #ffb394;
+  --color-accent-muted: rgba(255, 149, 107, 0.18);
+  --color-on-accent: #1a0c10;
+
+  --color-background-body: #160d16;
+  --color-background-surface: rgba(242, 202, 220, 0.13);
+  --color-background-card: rgba(242, 202, 220, 0.16);
+  --color-background-muted: #1c101a;
+  --color-background-input: #120910;
+  --color-background-inverted: #fff5f2;
+  --color-overlay: rgba(22, 13, 22, 0.88);
+  --color-scrim: rgba(22, 13, 22, 0.55);
+
+  --color-text-primary: #fff5f2;
+  --color-text-secondary: #e0c4cc;
+  --color-text-disabled: #a88890;
+  --color-text-accent: #ff956b;
+  --color-on-dark: #fff5f2;
+  --color-on-light: #1a0c10;
+
+  --glass-surface: rgba(242, 202, 220, 0.13);
+  --glass-surface-strong: rgba(242, 202, 220, 0.22);
+  --glass-border: rgba(255, 245, 242, 0.28);
+  --glass-highlight: rgba(255, 245, 242, 0.42);
+  --glass-text-backing: rgba(22, 13, 22, 0.62);
+  --color-progress: #ff956b;
+
+  --color-border: rgba(255, 245, 242, 0.16);
+  --color-border-emphasized: rgba(255, 245, 242, 0.28);
+  --color-border-strong: rgba(255, 245, 242, 0.75);
+  --color-track: rgba(255, 245, 242, 0.28);
+  --color-skeleton: #6a4d56;
+
+  --color-body-15: rgba(22, 13, 22, 0.15);
+  --color-body-20: rgba(22, 13, 22, 0.2);
+  --color-body-30: rgba(22, 13, 22, 0.3);
+  --color-body-35: rgba(22, 13, 22, 0.35);
+  --color-body-40: rgba(22, 13, 22, 0.4);
+  --color-body-45: rgba(22, 13, 22, 0.45);
+  --color-body-55: rgba(22, 13, 22, 0.55);
+  --color-body-70: rgba(22, 13, 22, 0.7);
+  --color-body-75: rgba(22, 13, 22, 0.75);
+  --color-body-78: rgba(22, 13, 22, 0.78);
+  --color-body-80: rgba(22, 13, 22, 0.8);
+  --color-body-84: rgba(22, 13, 22, 0.84);
+  --color-body-88: rgba(22, 13, 22, 0.88);
+  --color-body-95: rgba(22, 13, 22, 0.95);
+  --color-body-96: rgba(22, 13, 22, 0.96);
+  --color-busy-veil: rgba(22, 13, 22, 0.55);
+  --color-busy-panel: rgba(36, 20, 32, 0.92);
+  --color-panel: rgba(32, 18, 28, 0.9);
+  --color-profiles-glow: rgba(255, 149, 107, 0.22);
+  --color-accent-panel: rgba(255, 149, 107, 0.25);
+  --focus-ring: 0 0 0 3px rgba(255, 149, 107, 0.45);
+}
+
+:root[data-theme="aurora"] {
+  --theme-bg: #0e0c20;
+  --theme-glass-tint: #d2c9ff;
+  --theme-text: #f7f5ff;
+  --theme-accent: #83f5bf;
+  --theme-on-accent: #07140f;
+  --theme-text-secondary: #c9c3e6;
+
+  --color-accent: #83f5bf;
+  --color-accent-strong: #83f5bf;
+  --color-accent-soft: #a8f8d1;
+  --color-accent-muted: rgba(131, 245, 191, 0.18);
+  --color-on-accent: #07140f;
+
+  --color-background-body: #0e0c20;
+  --color-background-surface: rgba(210, 201, 255, 0.13);
+  --color-background-card: rgba(210, 201, 255, 0.16);
+  --color-background-muted: #14122a;
+  --color-background-input: #0b0a1a;
+  --color-background-inverted: #f7f5ff;
+  --color-overlay: rgba(14, 12, 32, 0.88);
+  --color-scrim: rgba(14, 12, 32, 0.55);
+
+  --color-text-primary: #f7f5ff;
+  --color-text-secondary: #c9c3e6;
+  --color-text-disabled: #8d87ad;
+  --color-text-accent: #83f5bf;
+  --color-on-dark: #f7f5ff;
+  --color-on-light: #07140f;
+
+  --glass-surface: rgba(210, 201, 255, 0.13);
+  --glass-surface-strong: rgba(210, 201, 255, 0.22);
+  --glass-border: rgba(247, 245, 255, 0.28);
+  --glass-highlight: rgba(247, 245, 255, 0.42);
+  --glass-text-backing: rgba(14, 12, 32, 0.62);
+  --color-progress: #83f5bf;
+
+  --color-border: rgba(247, 245, 255, 0.16);
+  --color-border-emphasized: rgba(247, 245, 255, 0.28);
+  --color-border-strong: rgba(247, 245, 255, 0.75);
+  --color-track: rgba(247, 245, 255, 0.28);
+  --color-skeleton: #534e72;
+
+  --color-body-15: rgba(14, 12, 32, 0.15);
+  --color-body-20: rgba(14, 12, 32, 0.2);
+  --color-body-30: rgba(14, 12, 32, 0.3);
+  --color-body-35: rgba(14, 12, 32, 0.35);
+  --color-body-40: rgba(14, 12, 32, 0.4);
+  --color-body-45: rgba(14, 12, 32, 0.45);
+  --color-body-55: rgba(14, 12, 32, 0.55);
+  --color-body-70: rgba(14, 12, 32, 0.7);
+  --color-body-75: rgba(14, 12, 32, 0.75);
+  --color-body-78: rgba(14, 12, 32, 0.78);
+  --color-body-80: rgba(14, 12, 32, 0.8);
+  --color-body-84: rgba(14, 12, 32, 0.84);
+  --color-body-88: rgba(14, 12, 32, 0.88);
+  --color-body-95: rgba(14, 12, 32, 0.95);
+  --color-body-96: rgba(14, 12, 32, 0.96);
+  --color-busy-veil: rgba(14, 12, 32, 0.55);
+  --color-busy-panel: rgba(24, 22, 48, 0.92);
+  --color-panel: rgba(20, 18, 42, 0.9);
+  --color-profiles-glow: rgba(131, 245, 191, 0.22);
+  --color-accent-panel: rgba(131, 245, 191, 0.25);
+  --focus-ring: 0 0 0 3px rgba(131, 245, 191, 0.45);
+}
+
+:root[data-theme="crimson-noir"] {
+  --theme-bg: #17090f;
+  --theme-glass-tint: #efa7b7;
+  --theme-text: #fff4f6;
+  --theme-accent: #ff526b;
+  --theme-on-accent: #1a070c;
+  --theme-text-secondary: #e3b8c0;
+
+  --color-accent: #ff526b;
+  --color-accent-strong: #ff526b;
+  --color-accent-soft: #ff7d90;
+  --color-accent-muted: rgba(255, 82, 107, 0.18);
+  --color-on-accent: #1a070c;
+
+  --color-background-body: #17090f;
+  --color-background-surface: rgba(239, 167, 183, 0.13);
+  --color-background-card: rgba(239, 167, 183, 0.16);
+  --color-background-muted: #1e0c14;
+  --color-background-input: #12070c;
+  --color-background-inverted: #fff4f6;
+  --color-overlay: rgba(23, 9, 15, 0.88);
+  --color-scrim: rgba(23, 9, 15, 0.55);
+
+  --color-text-primary: #fff4f6;
+  --color-text-secondary: #e3b8c0;
+  --color-text-disabled: #a57d86;
+  --color-text-accent: #ff526b;
+  --color-on-dark: #fff4f6;
+  --color-on-light: #1a070c;
+
+  --glass-surface: rgba(239, 167, 183, 0.13);
+  --glass-surface-strong: rgba(239, 167, 183, 0.22);
+  --glass-border: rgba(255, 244, 246, 0.28);
+  --glass-highlight: rgba(255, 244, 246, 0.42);
+  --glass-text-backing: rgba(23, 9, 15, 0.62);
+  --color-progress: #ff526b;
+
+  --color-border: rgba(255, 244, 246, 0.16);
+  --color-border-emphasized: rgba(255, 244, 246, 0.28);
+  --color-border-strong: rgba(255, 244, 246, 0.75);
+  --color-track: rgba(255, 244, 246, 0.28);
+  --color-skeleton: #6d4450;
+
+  --color-body-15: rgba(23, 9, 15, 0.15);
+  --color-body-20: rgba(23, 9, 15, 0.2);
+  --color-body-30: rgba(23, 9, 15, 0.3);
+  --color-body-35: rgba(23, 9, 15, 0.35);
+  --color-body-40: rgba(23, 9, 15, 0.4);
+  --color-body-45: rgba(23, 9, 15, 0.45);
+  --color-body-55: rgba(23, 9, 15, 0.55);
+  --color-body-70: rgba(23, 9, 15, 0.7);
+  --color-body-75: rgba(23, 9, 15, 0.75);
+  --color-body-78: rgba(23, 9, 15, 0.78);
+  --color-body-80: rgba(23, 9, 15, 0.8);
+  --color-body-84: rgba(23, 9, 15, 0.84);
+  --color-body-88: rgba(23, 9, 15, 0.88);
+  --color-body-95: rgba(23, 9, 15, 0.95);
+  --color-body-96: rgba(23, 9, 15, 0.96);
+  --color-busy-veil: rgba(23, 9, 15, 0.55);
+  --color-busy-panel: rgba(38, 16, 24, 0.92);
+  --color-panel: rgba(34, 14, 22, 0.9);
+  --color-profiles-glow: rgba(255, 82, 107, 0.22);
+  --color-accent-panel: rgba(255, 82, 107, 0.25);
+  --focus-ring: 0 0 0 3px rgba(255, 82, 107, 0.45);
+}
+
+:root {
   --color-overlay-heavy: rgba(0, 0, 0, 0.45);
   --color-overlay-hover: rgba(255, 255, 255, 0.12);
   --color-overlay-pressed: rgba(255, 255, 255, 0.16);
-  --color-scrim: rgba(14, 17, 20, 0.55);
-
-  --color-text-primary: #f3f1ef;
-  --color-text-secondary: #9ca3af;
-  --color-text-disabled: #6f747c;
-  --color-text-accent: #ff9a45;
-  --color-on-dark: #f3f1ef;
-  --color-on-light: #0a1317;
-
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-emphasized: rgba(255, 255, 255, 0.22);
-  --color-border-strong: rgba(255, 255, 255, 0.75);
-  --color-track: rgba(255, 255, 255, 0.28);
-  --color-skeleton: #5a5e66;
 
   --color-error: #f5394f;
   --color-text-error: #ff8a80;
@@ -47,7 +282,6 @@
   --color-warning: #f9ab00;
   --color-info: #1a73e8;
 
-  /* Profile / categorical accents (no streaming-clone red) */
   --color-data-orange: #ff7a12;
   --color-data-blue: #1a73e8;
   --color-data-green: #34a853;
@@ -57,36 +291,31 @@
   --color-data-cyan: #00bcd4;
   --color-data-pink: #e91e63;
 
-  /* Focus (Astryx tokens-focus) */
   --focus-outline-width: 3px;
   --focus-outline-style: solid;
   --focus-outline-color: var(--color-accent);
   --focus-outline-offset: 3px;
-  --focus-ring: 0 0 0 3px rgba(255, 122, 18, 0.35);
 
-  /* Radius */
   --radius-inner: 6px;
   --radius-element: 14px;
   --radius-container: 24px;
   --radius-page: 8px;
   --radius-full: 999px;
 
-  /* Motion */
   --duration-fast: 120ms;
   --duration-medium: 200ms;
   --duration-slow: 420ms;
   --ease-standard: ease;
 
-  /* Type */
   --font-family-body: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
     "Segoe UI", sans-serif;
   --font-family-heading: var(--font-family-body);
   --text-body-size: 28px;
 
-  /* Control / chrome helpers */
   --size-element-md: 44px;
   --size-element-lg: 56px;
-  --pill-surface: rgba(0, 0, 0, 0.4);
+  --pill-surface: var(--glass-surface);
+  --glass-blur: 22px;
 
   --color-white-04: rgba(255, 255, 255, 0.04);
   --color-white-05: rgba(255, 255, 255, 0.05);
@@ -127,34 +356,13 @@
   --color-black-80: rgba(0, 0, 0, 0.8);
   --color-black-90: rgba(0, 0, 0, 0.9);
   --color-black-92: rgba(0, 0, 0, 0.92);
-  --color-body-15: rgba(14, 17, 20, 0.15);
-  --color-body-20: rgba(14, 17, 20, 0.2);
-  --color-body-30: rgba(14, 17, 20, 0.3);
-  --color-body-35: rgba(14, 17, 20, 0.35);
-  --color-body-40: rgba(14, 17, 20, 0.4);
-  --color-body-45: rgba(14, 17, 20, 0.45);
-  --color-body-55: rgba(14, 17, 20, 0.55);
-  --color-body-70: rgba(14, 17, 20, 0.7);
-  --color-body-75: rgba(14, 17, 20, 0.75);
-  --color-body-78: rgba(14, 17, 20, 0.78);
-  --color-body-80: rgba(14, 17, 20, 0.8);
-  --color-body-84: rgba(14, 17, 20, 0.84);
-  --color-body-88: rgba(14, 17, 20, 0.88);
-  --color-body-95: rgba(14, 17, 20, 0.95);
-  --color-body-96: rgba(14, 17, 20, 0.96);
-  --color-busy-veil: rgba(8, 10, 12, 0.55);
-  --color-busy-panel: rgba(20, 23, 28, 0.92);
-  --color-panel: rgba(20, 22, 26, 0.96);
-  --color-hover-btn: rgba(20, 23, 27, 0.4);
-  --color-profiles-glow: rgba(90, 18, 28, 0.35);
-  --color-accent-panel: rgba(255, 122, 18, 0.25);
-  --color-filter-bg: rgba(0, 0, 0, 0.35);
-  --focus-ring-soft: 0 0 0 3px rgba(255, 122, 18, 0.35);
+  --color-hover-btn: var(--glass-surface);
+  --color-filter-bg: var(--glass-surface);
+  --focus-ring-soft: var(--focus-ring);
   --focus-ring-nav: 0 0 0 3px rgba(255, 255, 255, 0.35);
 
   --shadow-brand: 0 8px 18px rgba(0, 0, 0, 0.45);
 
-  /* Legacy aliases used across app.css */
   --bg: var(--color-background-body);
   --charcoal: var(--color-background-surface);
   --card: var(--color-background-card);

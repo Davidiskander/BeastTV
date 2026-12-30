@@ -97,9 +97,16 @@
   const HOVER_DELAY = 380;
   const HOVER_HIDE_DELAY = 220;
   const PLUS_SVG =
-    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
   const CHECK_SVG =
-    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="5 12 10 17 19 7" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>';
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>';
+
+  function setHeroFav(on) {
+    const btn = $('hero-fav');
+    if (!btn) return;
+    btn.innerHTML = on ? CHECK_SVG : PLUS_SVG;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
   let mountedRowStart = 0;
   let mountedRowEnd = 0;
   let mountedColStart = 0;
@@ -108,6 +115,8 @@
   let focusOnTitle = false;
   let tabRowsCache = Object.create(null);
   let activeProfileId = null;
+  let liveOnlyMode = false;
+  let emptyPlaylistsPrompted = false;
   let heroTimer = null;
   let heroFitBound = false;
   let heroUpdateTimer = null;
@@ -218,6 +227,10 @@
         if (req !== liveEpgRequest) return;
         const focused = getFocusedStream();
         if (!focused || String(focused.id) !== String(stream.id)) return;
+        if (!epg.now && !epg.next) {
+          setStatus('');
+          return;
+        }
         const bits = [cleanTitle(stream.name)];
         if (epg.now) {
           bits.push(
@@ -242,6 +255,8 @@
     const root = $('rows');
     if (!root) return;
     const msg = message || 'Loading library…';
+    const home = document.getElementById('screen-home');
+    if (home && isPointerBrowse()) home.classList.add('is-loading');
     let html =
       '<div class="home-loading" id="home-loading" aria-live="polite">' +
       '<div class="home-loading-spinner" aria-hidden="true"></div>' +
@@ -260,6 +275,11 @@
     }
     root.innerHTML = html;
     setStatus(msg);
+  }
+
+  function clearLoadingShell() {
+    const home = document.getElementById('screen-home');
+    if (home) home.classList.remove('is-loading');
   }
 
   function escapeHtml(s) {
@@ -291,6 +311,188 @@
     if (kind === 'series') return CinemaLibrary.visibleCatalog(seriesCatalog);
     if (kind === 'live') return CinemaLibrary.visibleCatalog(liveCatalog);
     return null;
+  }
+
+  function layoutKind() {
+    if (global.CinemaPlatform && typeof CinemaPlatform.layout === 'function') {
+      return CinemaPlatform.layout();
+    }
+    if (typeof document !== 'undefined' && document.documentElement) {
+      return document.documentElement.getAttribute('data-layout') || 'tv';
+    }
+    return 'tv';
+  }
+
+  /** Touch + empty VOD/series → Live TV only with bundled playlists. TV never enters this mode. */
+  function shouldUseLiveOnlyMode(layout, movieCount, showCount) {
+    return (
+      String(layout || '') === 'touch' &&
+      (Number(movieCount) || 0) === 0 &&
+      (Number(showCount) || 0) === 0
+    );
+  }
+
+  function catalogStreamCounts() {
+    return {
+      movies: (vodCatalog && vodCatalog.streams && vodCatalog.streams.length) || 0,
+      shows: (seriesCatalog && seriesCatalog.streams && seriesCatalog.streams.length) || 0,
+      live: (liveCatalog && liveCatalog.streams && liveCatalog.streams.length) || 0,
+    };
+  }
+
+  /**
+   * Which browse tabs should be visible given catalog sizes.
+   * Touch hides empty destinations; TV always shows all.
+   */
+  function tabVisibilityForCounts(counts, layout) {
+    const movies = Number(counts && counts.movies) || 0;
+    const shows = Number(counts && counts.shows) || 0;
+    const live = Number(counts && counts.live) || 0;
+    if (String(layout || '') !== 'touch') {
+      return { home: true, movies: true, series: true, live: true };
+    }
+    const hasMovies = movies > 0;
+    const hasShows = shows > 0;
+    const hasLive = live > 0;
+    return {
+      home: hasMovies || hasShows,
+      movies: hasMovies,
+      series: hasShows,
+      live: hasLive,
+    };
+  }
+
+  function shouldPromptEmptyPlaylists(counts, layout) {
+    if (String(layout || '') !== 'touch') return false;
+    return (
+      (Number(counts && counts.movies) || 0) === 0 &&
+      (Number(counts && counts.shows) || 0) === 0 &&
+      (Number(counts && counts.live) || 0) === 0
+    );
+  }
+
+  function applyTabVisibility(counts) {
+    const vis = tabVisibilityForCounts(counts || catalogStreamCounts(), layoutKind());
+    liveOnlyMode = !vis.home && !vis.movies && !vis.series && vis.live;
+    document.querySelectorAll('.nav-pill').forEach(function (btn) {
+      const t = btn.getAttribute('data-tab');
+      const show = !!vis[t];
+      btn.hidden = !show;
+      if (show) btn.removeAttribute('hidden');
+      else btn.setAttribute('hidden', '');
+    });
+    return vis;
+  }
+
+  function setLiveOnlyTabs(on) {
+    if (on) {
+      applyTabVisibility({
+        movies: 0,
+        shows: 0,
+        live: Math.max(1, (liveCatalog && liveCatalog.streams && liveCatalog.streams.length) || 0),
+      });
+      return;
+    }
+    applyTabVisibility(catalogStreamCounts());
+  }
+
+  function promptEmptyPlaylistsOnce() {
+    if (emptyPlaylistsPrompted) return false;
+    if (!shouldPromptEmptyPlaylists(catalogStreamCounts(), layoutKind())) return false;
+    emptyPlaylistsPrompted = true;
+    if (typeof onOpenSettings === 'function') {
+      onOpenSettings({
+        section: 'playlists',
+        view: 'detail',
+        reason: 'Add a playlist to get channels',
+      });
+    }
+    return true;
+  }
+
+  function settleCatalogTabsAfterLoad() {
+    const counts = catalogStreamCounts();
+    const vis = applyTabVisibility(counts);
+    if (counts.movies || counts.shows || counts.live) {
+      emptyPlaylistsPrompted = false;
+    }
+    if (!vis[tab]) {
+      if (vis.live) tab = 'live';
+      else if (vis.movies) tab = 'movies';
+      else if (vis.series) tab = 'series';
+      else if (vis.home) tab = 'home';
+      setTabUi();
+    }
+    return promptEmptyPlaylistsOnce();
+  }
+
+  function emptyLiveCatalog() {
+    return {
+      kind: 'live',
+      categories: [],
+      streams: [],
+      byCategory: {},
+      byId: {},
+      fetchedAt: Date.now(),
+    };
+  }
+
+  async function enterLiveOnlyMode(existingLive, statusMsg) {
+    setLiveOnlyTabs(true);
+    let bundled = emptyLiveCatalog();
+    if (window.CinemaPlaylists && CinemaPlaylists.loadBundledLiveCatalog) {
+      try {
+        bundled = await CinemaPlaylists.loadBundledLiveCatalog({ onProgress: setStatus });
+      } catch (err) {
+        console.warn('Bundled playlist fallback failed', err);
+      }
+    }
+    const parts = [];
+    if (existingLive && existingLive.streams && existingLive.streams.length) {
+      parts.push(existingLive);
+    }
+    if (bundled && bundled.streams && bundled.streams.length) {
+      parts.push(bundled);
+    }
+    if (parts.length > 1 && CinemaPlaylists && CinemaPlaylists.mergeLiveCatalogs) {
+      liveCatalog = CinemaPlaylists.mergeLiveCatalogs(parts);
+    } else {
+      liveCatalog = parts[0] || emptyLiveCatalog();
+    }
+    invalidateRowsCache();
+    tab = 'live';
+    setTabUi();
+    catalog = liveCatalog;
+    featuredList = [];
+    featuredIndex = 0;
+    stopFeaturedRotation();
+    currentFocusStream = null;
+    updateHero(null);
+    renderRows(false);
+    const liveCount = (liveCatalog && liveCatalog.streams.length) || 0;
+    applyTabVisibility(catalogStreamCounts());
+    setStatus(
+      statusMsg ||
+        (liveCount
+          ? liveCount + ' channels'
+          : 'No channels yet — add a playlist in Settings')
+    );
+    setTimeout(function () {
+      setStatus('');
+    }, 3200);
+    if (settleCatalogTabsAfterLoad()) {
+      return;
+    }
+    if (
+      rowsModel.some(function (r) {
+        return r.items && r.items.length;
+      })
+    ) {
+      applyFocus();
+    } else {
+      const settingsBtn = $('settings-btn');
+      if (settingsBtn) settingsBtn.focus();
+    }
   }
 
   function setTabUi() {
@@ -431,7 +633,17 @@
       rows.push({ id: 'mylist', title: 'My List', style: 'portrait', items: list });
     }
 
-    return rows.concat(buildGenreRows(series)).concat(buildCategoryRows(vod, 'portrait'));
+    return rows
+      .concat(buildCollectionRows(vod))
+      .concat(buildGenreRows(series))
+      .concat(buildCategoryRows(vod, 'portrait'));
+  }
+
+  function buildCollectionRows(vod) {
+    if (!vod || !global.CinemaCollections || typeof CinemaCollections.rowsForCatalog !== 'function') {
+      return [];
+    }
+    return CinemaCollections.rowsForCatalog(vod);
   }
 
   function buildCategoryRows(vis, style) {
@@ -468,7 +680,7 @@
       if (rec.length) rows.push({ id: 'recommended', title: 'Recommended for You', style: 'portrait', items: rec });
       const list = CinemaLibrary.myList(vod, catalogsBag());
       if (list.length) rows.push({ id: 'mylist', title: 'My List', style: 'portrait', items: list });
-      return rows.concat(buildCategoryRows(vod, 'portrait'));
+      return rows.concat(buildCollectionRows(vod)).concat(buildCategoryRows(vod, 'portrait'));
     }
     if (tab === 'series') {
       const series = visibleFor('series');
@@ -533,8 +745,8 @@
       return Math.min(Math.round(vw * 0.4), 140) + 14;
     }
     if (style === 'landscape') return 422;
-    if (style === 'compact') return 148;
-    return 190;
+    if (style === 'compact') return tab === 'live' ? 190 : 198;
+    return 242;
   }
 
   function rowHasSeeAll(row) {
@@ -569,8 +781,6 @@
       ci +
       '" tabindex="-1">' +
       '<div class="card-art see-all-art"><span>Show more</span></div>' +
-      '<div class="card-shade"></div>' +
-      '<span class="card-label">Show more</span>' +
       '</button>'
     );
   }
@@ -665,12 +875,6 @@
     }
     if (stream.categoryName) {
       parts.push('<span class="hover-cat">' + escapeHtml(stream.categoryName) + '</span>');
-    }
-    const ext = String(stream.extension || '')
-      .replace(/^\./, '')
-      .toUpperCase();
-    if (ext && stream.kind === 'vod') {
-      parts.push('<span class="hover-tag">' + escapeHtml(ext) + '</span>');
     }
     return parts.join('');
   }
@@ -819,6 +1023,7 @@
   function scheduleHover(card) {
     clearTimeout(hoverHideTimer);
     clearTimeout(hoverTimer);
+    if (!canHover()) return;
     const stream = streamFromCard(card);
     if (!isOnDemand(stream)) {
       if (hoverOpen) scheduleHoverHide();
@@ -881,7 +1086,7 @@
       currentFocusStream.id === hoverStream.id &&
       currentFocusStream.kind === hoverStream.kind
     ) {
-      $('hero-fav').textContent = on ? '✓' : '+';
+      setHeroFav(on);
     }
   }
 
@@ -910,6 +1115,17 @@
       return;
     }
     if (onPlayRequest) onPlayRequest(stream);
+  }
+
+  // Netflix pattern: a tap opens details; live channels play straight away.
+  function activatePointerItem(stream) {
+    if (!stream) return;
+    if (isOnDemand(stream) && onOpenInfo) openInfo(stream);
+    else playStream(stream);
+  }
+
+  function canHover() {
+    return !!(global.matchMedia && global.matchMedia('(hover: hover)').matches);
   }
 
   function openInfo(stream) {
@@ -975,6 +1191,16 @@
     }
     if (isPointerBrowse()) {
       document.documentElement.classList.add('js-pointer');
+      window.addEventListener('scroll', function () {
+        const home = $('screen-home');
+        const bar = document.querySelector('#screen-home .top-bar');
+        if (!bar || !home || !home.classList.contains('active')) return;
+        bar.classList.toggle(
+          'is-scrolled',
+          window.scrollY > 12 || home.classList.contains('no-hero')
+        );
+        if (hoverOpen) hideHover();
+      });
     }
   }
 
@@ -1037,9 +1263,9 @@
 
   function rowHeight(style) {
     if (style === 'landscape') return 280;
-    if (style === 'compact') return 188;
+    if (style === 'compact') return 238;
     if (style === 'message') return 120;
-    return 310;
+    return 400;
   }
 
   function rebuildRowsModel(allowCache) {
@@ -1122,7 +1348,7 @@
         '" tabindex="-1">' +
         escapeHtml(row.title) +
         (browseable
-          ? ' <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          ? ' <span class="row-more">Show more</span> <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
           : '') +
         '<span class="row-count">' +
         row.items.length +
@@ -1158,19 +1384,17 @@
       card.addEventListener('click', function () {
         focusRow = parseInt(card.getAttribute('data-row'), 10) || 0;
         focusCol = parseInt(card.getAttribute('data-col'), 10) || 0;
-        applyFocus(true);
         if (card.getAttribute('data-see-all') === '1') {
           openShelfFromRow(focusRow);
           return;
         }
-        // Movies and series: open the hover actions card (same as TV OK).
-        const stream = streamFromCard(card);
-        if (isOnDemand(stream)) {
-          showHover(card);
-          focusHoverActions();
+        if (isPointerBrowse()) {
+          activatePointerItem(streamFromCard(card));
           return;
         }
-        playFocused();
+        // TV pointer remote: same as pressing OK. Repaint first so the card is live.
+        applyFocus();
+        openFocusedCardActions();
       });
       card.addEventListener('mouseenter', function () {
         scheduleHover(card);
@@ -1226,6 +1450,12 @@
     }
     $('shelf-title').textContent = shelfState.title;
     $('shelf-count').textContent = shelfState.items.length + ' titles';
+    const grid = $('shelf-grid');
+    if (grid && !grid.getAttribute('data-bound')) {
+      grid.setAttribute('data-bound', '1');
+      grid.addEventListener('scroll', growShelfOnScroll);
+      window.addEventListener('scroll', growShelfOnScroll);
+    }
     paintShelfGrid();
     applyShelfFocus(true);
   }
@@ -1271,8 +1501,28 @@
     return true;
   }
 
+  const SHELF_PAGE = 60;
+
+  function growShelfOnScroll() {
+    if (!shelfState || !isPointerBrowse()) return;
+    const grid = $('shelf-grid');
+    const shown = shelfState.shown || SHELF_PAGE;
+    if (!grid || shown >= shelfState.items.length) return;
+    const last = grid.querySelector('.card:last-child');
+    if (!last || last.getBoundingClientRect().top > window.innerHeight * 2) return;
+    shelfState.shown = shown + SHELF_PAGE;
+    paintShelfGrid();
+  }
+
   function shelfGridWindow() {
     const total = shelfState ? shelfState.items.length : 0;
+    // Pointer scrolling does not move focus, so never window around it.
+    if (isPointerBrowse()) {
+      return {
+        start: 0,
+        end: Math.min(total, Math.max((shelfState && shelfState.shown) || SHELF_PAGE, shelfFocus + 1)),
+      };
+    }
     const focusR = Math.floor(shelfFocus / SHELF_GRID_COLS);
     const startR = Math.max(0, focusR - SHELF_GRID_ROW_PAD);
     const endR = Math.min(Math.ceil(total / SHELF_GRID_COLS), focusR + SHELF_GRID_ROW_PAD + 1);
@@ -1298,7 +1548,7 @@
     if (win.start > 0) {
       html +=
         '<div class="shelf-spacer" style="height:' +
-        Math.floor(win.start / SHELF_GRID_COLS) * (style === 'compact' ? 168 : 300) +
+        Math.floor(win.start / SHELF_GRID_COLS) * (style === 'compact' ? 168 : 445) +
         'px"></div>';
     }
     html += '<div class="shelf-grid-inner">';
@@ -1311,10 +1561,10 @@
     html += '</div>';
     const totalRows = Math.ceil(items.length / SHELF_GRID_COLS);
     const endRow = Math.ceil(win.end / SHELF_GRID_COLS);
-    if (endRow < totalRows) {
+    if (endRow < totalRows && !isPointerBrowse()) {
       html +=
         '<div class="shelf-spacer" style="height:' +
-        (totalRows - endRow) * (style === 'compact' ? 168 : 300) +
+        (totalRows - endRow) * (style === 'compact' ? 168 : 445) +
         'px"></div>';
     }
     grid.innerHTML = html;
@@ -1324,7 +1574,11 @@
         applyShelfFocus(false);
         const stream = shelfState.items[shelfFocus];
         if (!stream) return;
-        // Movies and series: open the hover actions card (same as home rows).
+        if (isPointerBrowse()) {
+          activatePointerItem(stream);
+          return;
+        }
+        // TV pointer remote: open the actions card (same as home rows).
         if (isOnDemand(stream)) {
           const fresh = shelfCardAtFocus();
           if (fresh) {
@@ -1481,33 +1735,89 @@
     return false;
   }
 
+  let heroArtToken = 0;
+
+  function heroArtUrl(stream) {
+    if (!stream) return '';
+    return stream.backdrop || stream.poster || stream.logo || '';
+  }
+
+  function paintHeroArt(url) {
+    const hero = $('hero');
+    if (!window.CinemaArtFit) {
+      const backdrop = $('hero-backdrop');
+      if (!backdrop) return;
+      if (url) {
+        backdrop.src = url;
+        backdrop.hidden = false;
+      } else {
+        backdrop.hidden = true;
+      }
+      return;
+    }
+    CinemaArtFit.setArt({
+      img: $('hero-backdrop'),
+      fill: $('hero-backdrop-fill'),
+      host: hero,
+      url: url,
+    });
+  }
+
+  function enrichHeroBackdrop(stream) {
+    if (!stream || !household || !window.CinemaXtream) return;
+    if (stream.backdrop && stream.backdrop !== stream.poster) return;
+    const token = ++heroArtToken;
+    const kind = stream.kind;
+    const apply = function (backdrop) {
+      if (token !== heroArtToken) return;
+      if (!backdrop) return;
+      stream.backdrop = backdrop;
+      if (
+        currentFocusStream &&
+        String(currentFocusStream.id) === String(stream.id) &&
+        currentFocusStream.kind === stream.kind
+      ) {
+        paintHeroArt(backdrop);
+      }
+    };
+    if ((kind === 'vod' || kind === 'movie') && CinemaXtream.loadVodInfo) {
+      CinemaXtream.loadVodInfo(household, stream.id)
+        .then(function (info) {
+          apply(info && info.backdrop);
+        })
+        .catch(function () { /* keep poster */ });
+      return;
+    }
+    if ((kind === 'series' || kind === 'episode') && CinemaXtream.loadSeriesInfo) {
+      const id = kind === 'series' ? stream.id : stream.seriesId;
+      if (!id) return;
+      CinemaXtream.loadSeriesInfo(household, id)
+        .then(function (info) {
+          apply(info && info.backdrop);
+        })
+        .catch(function () { /* keep poster */ });
+    }
+  }
+
   function updateHero(stream) {
     currentFocusStream = stream;
-    const backdrop = $('hero-backdrop');
     if (!stream) {
       $('hero-eyebrow').textContent = '';
       $('hero-title').textContent = 'Cinema';
       $('hero-meta-line').innerHTML = '';
       $('hero-sub').textContent =
         tab === 'live' ? 'Pick a channel' : tab === 'series' ? 'Pick a show' : 'Pick something to watch';
-      $('hero-fav').textContent = '+';
-      backdrop.hidden = true;
-      backdrop.src =
-        'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      setHeroFav(false);
+      heroArtToken += 1;
+      paintHeroArt('');
       fitHeroTitle();
       return;
     }
-    const art = stream.poster || stream.logo || '';
-    if (art) {
-      backdrop.src = art;
-      backdrop.hidden = false;
-    } else {
-      backdrop.hidden = true;
-    }
+    paintHeroArt(heroArtUrl(stream));
+    enrichHeroBackdrop(stream);
     $('hero-eyebrow').textContent = kindLabel(stream);
     $('hero-title').textContent = cleanTitle(stream.name);
     const bits = [];
-    bits.push('<span class="chip">Cinema</span>');
     bits.push('<span>' + kindLabel(stream) + '</span>');
     if (stream.categoryName) {
       bits.push('<span>' + escapeHtml(stream.categoryName) + '</span>');
@@ -1520,12 +1830,8 @@
     $('hero-meta-line').innerHTML = bits.join('');
     $('hero-sub').textContent =
       stream.plot ||
-      (stream.kind === 'live'
-        ? 'Live channel'
-        : stream.kind === 'series'
-          ? 'TV series'
-          : 'On demand · ' + (stream.extension || 'mp4').toUpperCase());
-    $('hero-fav').textContent = CinemaLibrary.isFavorite(stream) ? '✓' : '+';
+      (stream.kind === 'live' ? 'Live channel' : '');
+    setHeroFav(CinemaLibrary.isFavorite(stream));
     renderHeroDots();
     fitHeroTitle();
   }
@@ -1535,6 +1841,10 @@
     const hero = $('hero');
     const meta = title && title.parentElement;
     if (!title || !hero || !meta || !hero.clientHeight) return;
+    if (isPointerBrowse()) {
+      title.style.fontSize = '';
+      return;
+    }
     let size = 64;
     title.style.fontSize = size + 'px';
     const titleStyle = window.getComputedStyle(title);
@@ -1722,13 +2032,6 @@
     if (dRow !== 0) {
       if (focusOnTitle && dRow > 0) {
         focusOnTitle = false;
-        applyFocus();
-        return;
-      }
-      if (!focusOnTitle && dRow < 0 && rowHasSeeAll(rowsModel[focusRow])) {
-        saveRowFocusCol();
-        focusOnTitle = true;
-        hideHover(false);
         applyFocus();
         return;
       }
@@ -1923,6 +2226,7 @@
 
   async function switchTab(next) {
     if (next === tab) return;
+    if (liveOnlyMode && next !== 'live') return;
     tab = next;
     setTabUi();
     focusRow = 0;
@@ -2000,6 +2304,7 @@
       await yieldToUi();
       renderRows(true);
       setStatus('');
+      notifySearch();
       if (rowsModel.some(function (r) {
         return r.items && r.items.length;
       })) {
@@ -2011,6 +2316,7 @@
       console.error(err);
       setStatus(err.message || 'Could not load library.');
     } finally {
+      clearLoadingShell();
       busyEnd();
     }
   }
@@ -2130,12 +2436,6 @@
         return true;
       }
       if (focusRow === 0 || !rowsModel.length) {
-        if (rowHasSeeAll(rowsModel[focusRow])) {
-          focusOnTitle = true;
-          hideHover(false);
-          applyFocus();
-          return true;
-        }
         saveRowFocusCol();
         hideHover(false);
         if (!focusHeroActions()) focusTopBar(true);
@@ -2216,6 +2516,21 @@
         applyFocus();
         return true;
       }
+      // Back unwinds: deep in rows -> first card -> top menu -> profiles.
+      if (zone === 'rows' && rowsModel.length && (focusRow > 0 || focusCol > 0)) {
+        focusRow = 0;
+        focusCol = 0;
+        focusOnTitle = false;
+        rowFocusCols = {};
+        applyFocus(true);
+        return true;
+      }
+      if (zone !== 'top') {
+        const scroller = $('home-scroll');
+        if (scroller) scroller.scrollTop = 0;
+        focusTopBar(true);
+        return true;
+      }
       stopFeaturedRotation();
       if (onSwitchProfile) onSwitchProfile();
       return true;
@@ -2258,6 +2573,7 @@
     const profileId = profile ? String(profile.id) : '';
     if (profileId !== activeProfileId) {
       activeProfileId = profileId;
+      emptyPlaylistsPrompted = false;
       invalidateRowsCache();
       if (CinemaLibrary.invalidateVisibleCatalogCache) {
         CinemaLibrary.invalidateVisibleCatalogCache();
@@ -2265,6 +2581,7 @@
     }
 
     tab = 'home';
+    setLiveOnlyTabs(false);
     setTabUi();
     focusRow = 0;
     focusCol = 0;
@@ -2280,32 +2597,41 @@
         vodCatalog = emptyVodCatalog();
         seriesCatalog = emptySeriesCatalog;
         liveCatalog = await loadMergedLiveCatalog({ onProgress: setStatus });
-        invalidateRowsCache();
-        tab = 'live';
-        setTabUi();
-        catalog = liveCatalog;
-        featuredList = [];
-        featuredIndex = 0;
-        stopFeaturedRotation();
-        currentFocusStream = null;
-        updateHero(null);
-        renderRows(false);
-        const liveCount = (liveCatalog && liveCatalog.streams.length) || 0;
-        setStatus(
-          liveCount
-            ? liveCount + ' channels from playlists'
-            : 'No playlists on yet — turn some on in Settings'
-        );
-        setTimeout(function () {
-          setStatus('');
-        }, 3200);
-        if (rowsModel.some(function (r) {
-          return r.items && r.items.length;
-        })) {
-          applyFocus();
+        if (shouldUseLiveOnlyMode(layoutKind(), 0, 0)) {
+          await enterLiveOnlyMode(liveCatalog);
         } else {
-          const settingsBtn = $('settings-btn');
-          if (settingsBtn) settingsBtn.focus();
+          invalidateRowsCache();
+          tab = 'live';
+          applyTabVisibility(catalogStreamCounts());
+          setTabUi();
+          catalog = liveCatalog;
+          featuredList = [];
+          featuredIndex = 0;
+          stopFeaturedRotation();
+          currentFocusStream = null;
+          updateHero(null);
+          renderRows(false);
+          const liveCount = (liveCatalog && liveCatalog.streams.length) || 0;
+          setStatus(
+            liveCount
+              ? liveCount + ' channels from playlists'
+              : 'No playlists on yet — turn some on in Settings'
+          );
+          setTimeout(function () {
+            setStatus('');
+          }, 3200);
+          if (settleCatalogTabsAfterLoad()) {
+            /* routed to Playlists */
+          } else if (
+            rowsModel.some(function (r) {
+              return r.items && r.items.length;
+            })
+          ) {
+            applyFocus();
+          } else {
+            const settingsBtn = $('settings-btn');
+            if (settingsBtn) settingsBtn.focus();
+          }
         }
       } else {
         const hadHomeCache = !!tabRowsCache.home;
@@ -2330,32 +2656,34 @@
         const seriesWarm = !!(seriesCatalog && seriesCatalog.streams && seriesCatalog.streams.length);
         if (seriesWarm) {
           seriesCatalog = await seriesPromise;
-          await yieldToUi();
-          const movieCount = (vodCatalog && vodCatalog.streams.length) || 0;
-          const showCount = (seriesCatalog && seriesCatalog.streams.length) || 0;
-          paintHomeFromCatalogs(movieCount + ' movies · ' + showCount + ' shows', hadHomeCache);
         } else {
           await yieldToUi();
-          paintHomeFromCatalogs(
-            ((vodCatalog && vodCatalog.streams.length) || 0) + ' movies · loading shows…',
-            false
-          );
+          paintHomeFromCatalogs('Loading shows…', false);
           seriesCatalog = await seriesPromise;
-          await yieldToUi();
           invalidateRowsCache();
-          const movieCount = (vodCatalog && vodCatalog.streams.length) || 0;
-          const showCount = (seriesCatalog && seriesCatalog.streams.length) || 0;
-          paintHomeFromCatalogs(movieCount + ' movies · ' + showCount + ' shows', false);
         }
-        setTimeout(function () {
-          setStatus('');
-        }, 2800);
-        startFeaturedRotation();
-        loadMergedLiveCatalog()
-          .then(function (c) {
-            liveCatalog = c;
-          })
-          .catch(function () {});
+        await yieldToUi();
+        const movieCount = (vodCatalog && vodCatalog.streams.length) || 0;
+        const showCount = (seriesCatalog && seriesCatalog.streams.length) || 0;
+        if (shouldUseLiveOnlyMode(layoutKind(), movieCount, showCount)) {
+          liveCatalog = await loadMergedLiveCatalog({ onProgress: setStatus });
+          await enterLiveOnlyMode(liveCatalog);
+        } else {
+          paintHomeFromCatalogs(
+            movieCount + ' movies · ' + showCount + ' shows',
+            hadHomeCache && seriesWarm
+          );
+          setTimeout(function () {
+            setStatus('');
+          }, 2800);
+          startFeaturedRotation();
+          try {
+            liveCatalog = await loadMergedLiveCatalog();
+          } catch (liveErr) {
+            console.warn('Live catalog load failed', liveErr);
+          }
+          settleCatalogTabsAfterLoad();
+        }
       }
     } catch (err) {
       console.error(err);
@@ -2365,7 +2693,10 @@
         escapeHtml(err.message || 'Could not load library.') +
         '</p></div>';
       updateHero(null);
+      settleCatalogTabsAfterLoad();
+      notifySearch();
     } finally {
+      clearLoadingShell();
       busyEnd();
     }
   }
@@ -2397,6 +2728,12 @@
     startFeaturedRotation();
   }
 
+  function notifySearch() {
+    if (global.CinemaSearch && typeof CinemaSearch.catalogsUpdated === 'function') {
+      CinemaSearch.catalogsUpdated();
+    }
+  }
+
   function refreshFromSettings() {
     if (CinemaLibrary.invalidateLookupCache) CinemaLibrary.invalidateLookupCache();
     invalidateRowsCache();
@@ -2404,11 +2741,13 @@
     featuredIndex = 0;
     renderRows();
     applyFocus();
+    notifySearch();
   }
 
   async function reloadLiveCatalog(options) {
     liveCatalog = await loadMergedLiveCatalog(options || { force: true });
     invalidateRowsCache();
+    notifySearch();
     if (tab === 'live') {
       catalog = liveCatalog;
       renderRows(false);
@@ -2441,5 +2780,11 @@
     handleShelfKey: handleShelfKey,
     focusRows: focusRows,
     showLoadingShell: showLoadingShell,
+    shouldUseLiveOnlyMode: shouldUseLiveOnlyMode,
+    tabVisibilityForCounts: tabVisibilityForCounts,
+    shouldPromptEmptyPlaylists: shouldPromptEmptyPlaylists,
+    isLiveOnlyMode: function () {
+      return liveOnlyMode;
+    },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -173,7 +173,10 @@
     var title = document.querySelector('#screen-login .login-card h1');
     if (title) title.textContent = 'Sign in';
     var muted = document.querySelector('#screen-login .login-card > p.muted');
-    if (muted) muted.textContent = 'Enter your Xtream server URL and credentials.';
+    if (muted) {
+      muted.textContent =
+        'Enter your Xtream server URL and credentials, or add an M3U playlist instead.';
+    }
   }
 
   function wireLoginKeyboard() {

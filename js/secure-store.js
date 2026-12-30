@@ -73,10 +73,49 @@
     }
   }
 
+  function playlistPassKey(id) {
+    return 'playlist.password.' + String(id || '');
+  }
+
+  async function setPlaylistPassword(id, password) {
+    if (!(await ensureReady())) return false;
+    var ss = plugin();
+    var key = playlistPassKey(id);
+    try {
+      if (!password) {
+        if (typeof ss.remove === 'function') await ss.remove(key);
+        else if (typeof ss.removeItem === 'function') await ss.removeItem(key);
+        return true;
+      }
+      await ss.set(key, String(password));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function getPlaylistPassword(id) {
+    if (!(await ensureReady())) return null;
+    var ss = plugin();
+    try {
+      var v = await ss.get(playlistPassKey(id));
+      return v == null ? null : String(v);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function clearPlaylistPassword(id) {
+    return setPlaylistPassword(id, '');
+  }
+
   global.CinemaSecureStore = {
     isNative: isNative,
     setPassword: setPassword,
     getPassword: getPassword,
     clearPassword: clearPassword,
+    setPlaylistPassword: setPlaylistPassword,
+    getPlaylistPassword: getPlaylistPassword,
+    clearPlaylistPassword: clearPlaylistPassword,
   };
 })(window);

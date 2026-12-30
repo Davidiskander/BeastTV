@@ -11,8 +11,14 @@ html[data-layout="touch"] {
   --touch-card-landscape-w: min(72vw, 280px);
   --touch-card-portrait-w: min(40vw, 140px);
   --touch-card-compact-w: min(28vw, 112px);
-  --touch-title: 26px;
+  --touch-display: 28px;
+  --touch-title: 22px;
   --touch-body: 16px;
+  --touch-meta: 13px;
+  --touch-control: var(--size-element-md);
+  --touch-tab-h: 0px;
+  --touch-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --touch-safe-top: env(safe-area-inset-top, 0px);
   /* Login component tokens (design-system layer) */
   --login-card-max: 100%;
   --login-card-pad-y: 20px;
@@ -25,8 +31,10 @@ html[data-layout="touch"] {
   --login-field-gap: 16px;
   --login-logo-width: min(180px, 48vw);
   width: 100%;
-  height: 100%;
+  height: auto;
   min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 html[data-layout="touch"] body {
@@ -40,16 +48,11 @@ html[data-layout="touch"] body {
   font-size: var(--touch-body);
   -webkit-user-select: text;
   user-select: text;
-}
-
-html[data-layout="touch"].capacitor body,
-html[data-layout="touch"][data-platform="ios"] body,
-html[data-layout="touch"][data-platform="ipados"] body,
-html[data-layout="touch"][data-platform="mac"] body {
+  /* Safe area lives on sticky/fixed chrome — body top padding fights sticky top:0 */
   padding:
-    env(safe-area-inset-top, 0)
+    0
     env(safe-area-inset-right, 0)
-    env(safe-area-inset-bottom, 0)
+    0
     env(safe-area-inset-left, 0);
 }
 
@@ -74,13 +77,41 @@ html[data-layout="touch"] #screen-login.active {
 }
 
 /* —— Login (form-first streaming pattern) —— */
-html[data-layout="touch"] #screen-login {
-  overflow: auto;
-  align-items: flex-start;
-  justify-content: center;
-  padding: var(--touch-gutter-sm) 0;
+html[data-layout="touch"] #screen-login.active {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--touch-gutter-sm) 0 calc(24px + var(--touch-safe-bottom));
   box-sizing: border-box;
   scroll-padding-bottom: 40dvh;
+}
+/* HTTP warning: hide the form Continue so only Cancel / Continue in the gate show */
+html[data-layout="touch"] #login-form.is-cleartext-gate #login-submit {
+  display: none !important;
+}
+html[data-layout="touch"] #login-form.is-cleartext-gate .login-cleartext-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  margin-top: 4px;
+}
+html[data-layout="touch"] #login-form.is-cleartext-gate .login-cleartext-actions .btn {
+  width: 100%;
+  margin-top: 0;
+}
+html[data-layout="touch"] #login-form.is-cleartext-gate .login-cleartext-actions .btn.primary {
+  margin-top: 0;
 }
 html[data-layout="touch"] #login-pair-panel {
   display: none !important;
@@ -94,12 +125,32 @@ html[data-layout="touch"] .login-layout {
 }
 html[data-layout="touch"] .login-logo {
   width: var(--login-logo-width);
+  height: auto;
+  aspect-ratio: 950 / 884;
+  object-fit: contain;
   align-self: center;
   margin-bottom: 8px;
 }
 html[data-layout="touch"] .brand-logo {
-  height: auto;
+  height: 48px;
+  width: auto;
   max-height: 48px;
+  aspect-ratio: 950 / 818;
+  object-fit: contain;
+}
+html[data-layout="touch"] .login-logo.brand-logo,
+html[data-layout="touch"] .profiles-logo.brand-logo {
+  aspect-ratio: 950 / 884;
+}
+html[data-layout="touch"] .login-logo.brand-logo {
+  width: var(--login-logo-width);
+  height: auto;
+  max-height: none;
+}
+html[data-layout="touch"] .profiles-logo.brand-logo {
+  width: auto;
+  height: 40px;
+  max-height: 40px;
 }
 html[data-layout="touch"] .login-card {
   width: min(100%, var(--login-card-max));
@@ -173,6 +224,17 @@ html[data-layout="touch"] #login-error {
   font-size: var(--login-body-size);
   color: var(--color-text-error);
 }
+html[data-layout="touch"] .login-cleartext {
+  margin-top: var(--login-field-gap);
+  padding: 12px;
+}
+html[data-layout="touch"] .login-cleartext-msg {
+  font-size: var(--login-body-size);
+}
+html[data-layout="touch"] .login-cleartext-actions .btn {
+  min-height: var(--login-control-min);
+  margin-top: 0;
+}
 
 /* —— Top bar / nav —— */
 html[data-layout="touch"] .top-bar {
@@ -180,13 +242,20 @@ html[data-layout="touch"] .top-bar {
   top: 0;
   height: auto;
   min-height: 56px;
-  padding: 8px var(--touch-gutter);
+  padding:
+    max(8px, var(--touch-safe-top))
+    var(--touch-gutter)
+    8px;
   gap: 12px;
   flex-wrap: wrap;
   pointer-events: auto;
+  z-index: 40;
+  background: var(--color-background-body);
 }
 html[data-layout="touch"] .top-bar::before {
-  height: 80px;
+  height: 100%;
+  opacity: 1;
+  background: var(--color-background-body);
 }
 html[data-layout="touch"] .top-nav {
   order: 3;
@@ -199,12 +268,41 @@ html[data-layout="touch"] .top-nav {
 }
 html[data-layout="touch"] .nav-pill {
   padding: 8px 14px;
-  font-size: 14px;
+  font-size: var(--touch-meta);
   white-space: nowrap;
   flex: 0 0 auto;
+  min-height: var(--touch-control);
 }
 html[data-layout="touch"] .top-actions {
   margin-left: auto;
+  align-items: center;
+  gap: 8px;
+}
+html[data-layout="touch"] .icon-btn,
+html[data-layout="touch"] .profile-chip {
+  width: var(--touch-control);
+  height: var(--touch-control);
+  min-width: var(--touch-control);
+  min-height: var(--touch-control);
+  max-width: var(--touch-control);
+  max-height: var(--touch-control);
+  flex: 0 0 auto;
+  overflow: hidden;
+  padding: 0;
+  box-sizing: border-box;
+}
+/* Profile chip must stay 44px — phone .avatar rules must not inflate .avatar.tiny */
+html[data-layout="touch"] #profile-chip .avatar,
+html[data-layout="touch"] #profile-chip .avatar.tiny,
+html[data-layout="touch"] .profile-chip .avatar.tiny {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  font-size: 14px !important;
+  border-radius: var(--radius-full);
 }
 
 /* —— Home scroll / hero —— */
@@ -225,6 +323,7 @@ html[data-layout="touch"] .hero-meta {
   bottom: 16px;
   width: auto;
   max-width: none;
+  padding: 12px 14px;
 }
 html[data-layout="touch"] .hero-meta h2 {
   font-size: var(--touch-title);
@@ -233,11 +332,11 @@ html[data-layout="touch"] .hero-meta h2 {
 }
 html[data-layout="touch"] .hero-synopsis {
   max-width: 100%;
-  font-size: 14px;
+  font-size: var(--touch-meta);
   -webkit-line-clamp: 2;
 }
 html[data-layout="touch"] .hero-meta-line {
-  font-size: 13px;
+  font-size: var(--touch-meta);
   flex-wrap: wrap;
 }
 html[data-layout="touch"] .hero-actions {
@@ -245,7 +344,8 @@ html[data-layout="touch"] .hero-actions {
   gap: 8px;
 }
 html[data-layout="touch"] .rows {
-  padding: 0 var(--touch-gutter) 48px;
+  margin-top: 8px;
+  padding: 8px var(--touch-gutter) calc(48px + var(--touch-tab-h));
 }
 html[data-layout="touch"] .row-title {
   font-size: 18px;
@@ -256,7 +356,7 @@ html[data-layout="touch"] .row-shelf {
 html[data-layout="touch"] .status-line {
   left: var(--touch-gutter);
   right: var(--touch-gutter);
-  font-size: 13px;
+  font-size: var(--touch-meta);
 }
 
 /* —— Cards —— */
@@ -284,14 +384,25 @@ html[data-layout="touch"] .card-label {
   padding: 0 8px;
 }
 html[data-layout="touch"] .card.landscape .card-label {
-  font-size: 14px;
+  font-size: var(--touch-meta);
 }
 html[data-layout="touch"] .card-rank {
   font-size: 28px;
 }
+html[data-layout="touch"] .shelf-header {
+  padding: 16px var(--touch-gutter) 8px;
+  gap: 12px;
+}
+html[data-layout="touch"] .shelf-heading h1 {
+  font-size: var(--touch-title);
+}
+html[data-layout="touch"] .shelf-heading .muted {
+  font-size: var(--touch-meta);
+}
 html[data-layout="touch"] .shelf-grid {
-  padding-left: var(--touch-gutter);
-  padding-right: var(--touch-gutter);
+  height: auto;
+  min-height: 0;
+  padding: 12px var(--touch-gutter) calc(48px + var(--touch-tab-h));
 }
 html[data-layout="touch"] .shelf-grid-inner {
   display: grid;
@@ -334,7 +445,7 @@ html[data-layout="touch"] .modal-card h2 {
   margin-bottom: 16px;
 }
 html[data-layout="touch"] .search-hit .name {
-  font-size: 16px;
+  font-size: var(--touch-body);
 }
 html[data-layout="touch"] .search-results {
   max-height: min(50dvh, 400px);
@@ -343,12 +454,103 @@ html[data-layout="touch"] .search-results {
 /* —— Settings / episodes screens —— */
 html[data-layout="touch"] #screen-settings,
 html[data-layout="touch"] #screen-episodes {
-  padding: 24px var(--touch-gutter);
+  padding:
+    0
+    var(--touch-gutter)
+    calc(24px + var(--touch-tab-h));
   overflow: auto;
   box-sizing: border-box;
 }
+html[data-layout="touch"] .settings-header {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-top: max(16px, var(--touch-safe-top));
+  padding-bottom: 4px;
+  background: var(--bg);
+}
+html[data-layout="touch"] #screen-episodes {
+  padding-top: max(16px, var(--touch-safe-top));
+}
+html[data-layout="touch"] .settings-header-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 html[data-layout="touch"] .settings-header h1 {
-  font-size: 28px;
+  font-size: var(--touch-display);
+  line-height: 1.2;
+  margin: 0;
+}
+html[data-layout="touch"] #settings-back,
+html[data-layout="touch"] #settings-close,
+html[data-layout="touch"] #episodes-close {
+  min-height: var(--touch-control);
+  min-width: var(--touch-control);
+  padding: 0 14px;
+  margin: 0;
+  font-size: var(--touch-body);
+  flex: 0 0 auto;
+}
+html[data-layout="touch"] #settings-back[hidden] {
+  display: none !important;
+}
+html[data-layout="touch"] .settings-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html[data-layout="touch"] .settings-hub[hidden] {
+  display: none !important;
+}
+html[data-layout="touch"] .settings-hub-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--touch-control);
+  padding: 14px 16px;
+  border: 1px solid var(--color-white-12);
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-white-06, rgba(255, 255, 255, 0.06));
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+html[data-layout="touch"] .settings-hub-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+html[data-layout="touch"] .settings-hub-item-title {
+  font-size: var(--touch-body);
+  font-weight: 600;
+}
+html[data-layout="touch"] .settings-hub-item-meta {
+  font-size: var(--touch-meta);
+  color: var(--muted);
+}
+html[data-layout="touch"] .settings-hub-item-chevron,
+html[data-layout="touch"] .settings-row-chevron {
+  flex: 0 0 auto;
+  font-size: 22px;
+  color: var(--muted);
+  line-height: 1;
+}
+html[data-layout="touch"] .settings-scope-touch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+html[data-layout="touch"] .settings-scope-touch[hidden] {
+  display: none !important;
+}
+html[data-layout="touch"] .settings-scope-touch .settings-scope-btn {
+  flex: 1 1 0;
 }
 html[data-layout="touch"] .settings-layout,
 html[data-layout="touch"] .episodes-layout {
@@ -358,7 +560,13 @@ html[data-layout="touch"] .episodes-layout {
   height: auto;
   min-height: 0;
 }
-html[data-layout="touch"] .settings-nav,
+html[data-layout="touch"] .settings-layout[hidden] {
+  display: none !important;
+}
+/* Phone: hide the chip rail — hub/detail stack replaces it */
+html[data-layout="touch"] .settings-nav {
+  display: none !important;
+}
 html[data-layout="touch"] .episodes-seasons {
   flex-direction: row;
   flex-wrap: nowrap;
@@ -370,23 +578,20 @@ html[data-layout="touch"] .episodes-seasons {
   gap: 8px;
   padding-bottom: 4px;
 }
-html[data-layout="touch"] .settings-nav-item {
-  flex: 0 0 auto;
-  font-size: 15px;
-  padding: 12px 14px;
-  white-space: nowrap;
-}
 html[data-layout="touch"] .settings-main,
 html[data-layout="touch"] .episodes-list {
   min-width: 0;
   width: 100%;
   overflow: auto;
 }
+html[data-layout="touch"] .settings-row.is-error .settings-row-meta {
+  color: var(--color-danger, #ff6b6b);
+}
 
 /* —— Title detail / episode rows —— */
 html[data-layout="touch"] #screen-title .title-scroll,
 html[data-layout="touch"] #screen-title {
-  padding: 24px var(--touch-gutter) 48px;
+  padding: 24px var(--touch-gutter) calc(48px + var(--touch-tab-h));
   box-sizing: border-box;
   overflow: auto;
 }
@@ -423,7 +628,7 @@ html[data-layout="touch"] .player-panel {
   max-width: none;
   max-height: min(55dvh, 420px);
   border-radius: 16px 16px 0 0;
-  padding: 16px var(--touch-gutter) calc(16px + env(safe-area-inset-bottom, 0));
+  padding: 16px var(--touch-gutter) calc(16px + var(--touch-safe-bottom));
   box-sizing: border-box;
 }
 html[data-layout="touch"] .player-panel h3 {
@@ -431,43 +636,812 @@ html[data-layout="touch"] .player-panel h3 {
 }
 html[data-layout="touch"] .player-action {
   font-size: 15px;
-  min-height: 44px;
+  min-height: var(--touch-control);
   padding: 10px 14px;
 }
-html[data-layout="touch"] .player-transport button,
+html[data-layout="touch"] .player-transport,
 html[data-layout="touch"] #player-play,
-html[data-layout="touch"] #player-close {
-  min-width: 44px;
-  min-height: 44px;
+html[data-layout="touch"] #player-close,
+html[data-layout="touch"] .player-icon-btn {
+  min-width: var(--touch-control);
+  min-height: var(--touch-control);
 }
 
-/* —— Splash —— */
+/* —— Splash (static logo + spinner; no liquid fill) —— */
+html[data-layout="touch"] #screen-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+}
+html[data-layout="touch"] #screen-splash.is-static .splash-pool,
+html[data-layout="touch"] #screen-splash.is-static .splash-meniscus-mask,
+html[data-layout="touch"] #screen-splash.is-static .splash-defs {
+  display: none !important;
+}
+html[data-layout="touch"] #screen-splash.is-static .splash-clip {
+  animation: none !important;
+  transform: none;
+  height: 100%;
+}
 html[data-layout="touch"] .splash-mark,
 html[data-layout="touch"] .splash-clip {
+  width: min(280px, 70vw);
   max-width: min(280px, 70vw);
-}
-html[data-layout="touch"] .splash-logo {
-  max-width: 100%;
   height: auto;
 }
+html[data-layout="touch"] .splash-logo {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 950 / 884;
+  object-fit: contain;
+}
+html[data-layout="touch"] .splash-spinner {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: calc(50% + min(120px, 22vw));
+  transform: translateX(-50%);
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border-radius: 50%;
+  border: 3px solid var(--color-white-18);
+  border-top-color: var(--color-accent);
+  animation: home-spin 0.9s linear infinite;
+}
+html[data-layout="touch"] #screen-splash.is-static .splash-spinner {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-layout="touch"] .splash-spinner {
+    animation: none;
+    border-top-color: var(--color-white-70);
+  }
+}
 
-/* —— Phone density —— */
+/* Hide hero while the home skeleton is the only content */
+html[data-layout="touch"] #screen-home.is-loading .hero {
+  display: none !important;
+}
+html[data-layout="touch"] #screen-home.is-loading .rows {
+  padding-top: 24px;
+  min-height: 40vh;
+}
+html[data-layout="touch"] .home-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border-top-color: var(--color-accent);
+}
+html[data-layout="touch"] .app-busy-panel .home-loading-spinner {
+  border-top-color: var(--color-accent);
+}
+html[data-layout="touch"] .home-loading-msg {
+  font-size: var(--touch-body);
+}
+html[data-layout="touch"] .nav-pill[hidden] {
+  display: none !important;
+}
+
+/* —— Narrow / tablet density (phones + small tablets) —— */
 @media (max-width: 900px) {
   html[data-layout="touch"] {
     --touch-gutter: 16px;
+    --touch-display: 24px;
     --touch-title: 22px;
+    --touch-body: 16px;
+    --touch-meta: 13px;
+    --touch-hero-h: min(42vw, 320px);
     --login-card-max: 100%;
     --login-title-size: 1.375rem;
     --login-card-pad-x: 16px;
   }
+
+  /* Stacked hero: reserved art band + meta in flow (phones + small tablets) */
+  html[data-layout="touch"] .hero {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  html[data-layout="touch"] .hero::before {
+    content: "";
+    display: block;
+    width: 100%;
+    height: var(--touch-hero-h);
+    min-height: 180px;
+    flex: 0 0 auto;
+  }
+  html[data-layout="touch"] .hero-backdrop-fill,
+  html[data-layout="touch"] .hero-backdrop,
+  html[data-layout="touch"] .hero-video {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    width: 100%;
+    height: var(--touch-hero-h);
+    min-height: 180px;
+    inset: auto;
+  }
+  html[data-layout="touch"] .hero.is-poster-art .hero-backdrop {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 46%;
+    height: calc(var(--touch-hero-h) - 16px);
+    margin: 8px auto 0;
+    object-fit: contain;
+  }
+  html[data-layout="touch"] .hero-backdrop {
+    z-index: 0;
+  }
+  html[data-layout="touch"] .hero-video {
+    z-index: 1;
+    pointer-events: none;
+  }
+  html[data-layout="touch"] .hero-side-gradient {
+    display: none;
+  }
+  html[data-layout="touch"] .hero-bottom-gradient {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--touch-hero-h);
+    min-height: 180px;
+    z-index: 1;
+    background: linear-gradient(
+      to bottom,
+      transparent 40%,
+      var(--color-body-45) 75%,
+      var(--color-background-body) 100%
+    );
+  }
+  html[data-layout="touch"] .hero-meta {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    max-width: none;
+    padding: 12px var(--touch-gutter) 8px;
+    box-sizing: border-box;
+    z-index: 2;
+  }
+  html[data-layout="touch"] .hero-meta .kicker {
+    font-size: var(--touch-meta);
+    margin-bottom: 6px;
+  }
+  html[data-layout="touch"] .hero-meta h2 {
+    font-size: var(--touch-display);
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  html[data-layout="touch"] .hero-meta-line {
+    font-size: var(--touch-meta);
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  html[data-layout="touch"] .hero-meta-line .chip {
+    font-size: 12px;
+  }
+  html[data-layout="touch"] .hero-synopsis {
+    font-size: var(--touch-meta);
+    margin-bottom: 12px;
+    -webkit-line-clamp: 3;
+  }
+  html[data-layout="touch"] .hero-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+    align-items: center;
+  }
+  html[data-layout="touch"] .hero-actions .btn.play {
+    min-height: 44px;
+    min-width: 0;
+    padding: 0 18px;
+    font-size: 15px;
+    font-weight: 650;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  }
+  html[data-layout="touch"] .hero-actions .btn.play svg {
+    width: 16px;
+    height: 16px;
+  }
+  html[data-layout="touch"] .hero-actions .btn.round {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 22px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  }
+  html[data-layout="touch"] .hero-actions .btn.round svg {
+    width: 18px;
+    height: 18px;
+  }
+  html[data-layout="touch"] .hero-actions .btn.ghost {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: var(--touch-meta);
+    flex: 0 0 auto;
+  }
+  html[data-layout="touch"] .card {
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+  }
+  html[data-layout="touch"] .card:focus {
+    transform: scale(1.02);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.36);
+  }
+  html[data-layout="touch"] .hero-dots {
+    position: relative;
+    bottom: auto;
+    padding: 4px 0 8px;
+    z-index: 2;
+  }
+  html[data-layout="touch"] .rows {
+    margin-top: 0;
+    padding: 8px var(--touch-gutter) calc(24px + var(--touch-tab-h));
+  }
+  html[data-layout="touch"] #screen-home.no-hero .rows {
+    margin-top: 0;
+    padding-top: 8px;
+  }
+  html[data-layout="touch"] .row-title {
+    font-size: 17px;
+    margin-bottom: 10px;
+  }
+  html[data-layout="touch"] .row-count {
+    font-size: var(--touch-meta);
+  }
+
+  /* Profiles */
+  html[data-layout="touch"] .profiles-wrap {
+    padding: 24px var(--touch-gutter);
+    justify-content: flex-start;
+    padding-top: max(48px, calc(24px + var(--touch-safe-top)));
+  }
+  html[data-layout="touch"] .profiles-logo {
+    height: 40px;
+    width: auto;
+    max-height: 40px;
+    aspect-ratio: 950 / 884;
+    object-fit: contain;
+    margin-bottom: 20px;
+  }
+  html[data-layout="touch"] .profiles-wrap h1 {
+    font-size: var(--touch-display);
+    margin-bottom: 28px;
+  }
+  html[data-layout="touch"] .profile-grid {
+    gap: 16px;
+    max-width: 100%;
+  }
+  html[data-layout="touch"] .profile-tile {
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+    gap: 10px;
+  }
+  html[data-layout="touch"] .profile-tile .avatar,
+  html[data-layout="touch"] .profile-grid .avatar {
+    width: 112px;
+    height: 112px;
+    min-width: 112px;
+    min-height: 112px;
+    max-width: 112px;
+    max-height: 112px;
+    font-size: 40px;
+  }
+  html[data-layout="touch"] .profile-tile .avatar.plus,
+  html[data-layout="touch"] .profile-grid .avatar.plus {
+    font-size: 48px;
+  }
+  html[data-layout="touch"] .profile-name {
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .profiles-actions {
+    margin-top: 32px;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+  }
+  html[data-layout="touch"] .profiles-manage-btn {
+    min-height: var(--touch-control);
+    padding: 10px 20px;
+    font-size: var(--touch-body);
+    gap: 8px;
+    width: 100%;
+  }
+  html[data-layout="touch"] .profiles-manage-icon {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 18px;
+  }
+  html[data-layout="touch"] .profiles-signout {
+    min-height: var(--touch-control);
+    padding: 10px 16px;
+    font-size: var(--touch-meta);
+    color: var(--color-text-secondary);
+  }
+
+  /* Title detail */
+  html[data-layout="touch"] .title-back {
+    top: max(12px, var(--touch-safe-top));
+    left: var(--touch-gutter);
+    min-height: var(--touch-control);
+    padding: 0 14px;
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .title-scroll {
+    position: relative;
+    inset: auto;
+    padding: calc(56px + var(--touch-safe-top)) var(--touch-gutter) calc(48px + var(--touch-tab-h));
+  }
+  html[data-layout="touch"] .title-layout {
+    min-height: 0;
+    padding-bottom: 16px;
+  }
+  html[data-layout="touch"] #screen-title.has-episodes .title-layout {
+    min-height: 0;
+  }
+  html[data-layout="touch"] #title-name {
+    font-size: var(--touch-display);
+    line-height: 1.15;
+    max-width: 100%;
+    margin: 4px 0 14px;
+  }
+  html[data-layout="touch"] .title-actions {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  html[data-layout="touch"] .title-actions .btn.play {
+    min-height: var(--touch-control);
+    min-width: 0;
+    padding: 0 18px;
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .title-actions .btn.round {
+    width: var(--touch-control);
+    height: var(--touch-control);
+    min-width: var(--touch-control);
+    min-height: var(--touch-control);
+  }
+  html[data-layout="touch"] .title-meta {
+    font-size: var(--touch-meta);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  html[data-layout="touch"] .title-badge {
+    font-size: 12px;
+  }
+  html[data-layout="touch"] .title-plot {
+    font-size: var(--touch-body);
+    line-height: 1.45;
+    -webkit-line-clamp: 8;
+  }
+  html[data-layout="touch"] .title-facts div {
+    grid-template-columns: 96px 1fr;
+    gap: 8px;
+  }
+  html[data-layout="touch"] .title-facts dt,
+  html[data-layout="touch"] .title-facts dd {
+    font-size: var(--touch-meta);
+  }
+  html[data-layout="touch"] .title-episodes-heading {
+    font-size: 18px;
+  }
+  html[data-layout="touch"] .title-episodes-show {
+    font-size: var(--touch-meta);
+  }
+  html[data-layout="touch"] .title-season-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 4px;
+  }
+  html[data-layout="touch"] .title-season-pill {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    font-size: var(--touch-meta);
+    min-height: var(--touch-control);
+  }
+  html[data-layout="touch"] .title-ep-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 8px 10px;
+    padding: 12px 4px;
+  }
+  html[data-layout="touch"] .title-ep-num {
+    font-size: 20px;
+    grid-row: 1 / span 2;
+  }
+  html[data-layout="touch"] .title-ep-thumb-wrap {
+    width: 100%;
+    max-width: none;
+    grid-column: 2;
+  }
+  html[data-layout="touch"] .title-ep-body {
+    grid-column: 2;
+  }
+  html[data-layout="touch"] .title-ep-name {
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .title-ep-dur,
+  html[data-layout="touch"] .title-ep-plot {
+    font-size: var(--touch-meta);
+  }
+  html[data-layout="touch"] .title-status {
+    left: var(--touch-gutter);
+    bottom: calc(12px + var(--touch-tab-h));
+    font-size: var(--touch-meta);
+  }
+
+  /* Settings */
+  html[data-layout="touch"] .settings-header {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  html[data-layout="touch"] .settings-header-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  html[data-layout="touch"] .settings-header h1 {
+    font-size: 22px;
+    min-width: 0;
+  }
+  html[data-layout="touch"] .settings-header .muted {
+    font-size: var(--touch-meta);
+    margin: 4px 0 0;
+  }
+  html[data-layout="touch"] .settings-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  html[data-layout="touch"] .settings-toolbar .btn {
+    min-height: var(--touch-control);
+    font-size: var(--touch-meta);
+    padding: 0 14px;
+  }
+  html[data-layout="touch"] .settings-filter {
+    flex: 1 1 100%;
+    min-height: var(--touch-control);
+    font-size: var(--touch-body);
+    padding: 10px 14px;
+  }
+  html[data-layout="touch"] .settings-row-title {
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .settings-row-meta {
+    font-size: var(--touch-meta);
+  }
+  html[data-layout="touch"] .settings-scope-btn {
+    min-height: var(--touch-control);
+    font-size: var(--touch-meta);
+    padding: 10px 8px;
+  }
+  html[data-layout="touch"] .episode-row {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+  html[data-layout="touch"] .ep-num {
+    min-width: 40px;
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .ep-title {
+    font-size: var(--touch-body);
+  }
+
+  /* Shelf */
+  html[data-layout="touch"] .shelf-header {
+    padding: 12px var(--touch-gutter) 8px;
+  }
+  html[data-layout="touch"] .shelf-heading h1 {
+    font-size: var(--touch-title);
+  }
+  html[data-layout="touch"] #screen-shelf {
+    padding-bottom: var(--touch-tab-h);
+  }
+
+  /* Modals */
   html[data-layout="touch"] .modal {
     padding: 0;
+    align-items: flex-end;
   }
   html[data-layout="touch"] .modal-card,
   html[data-layout="touch"] .modal-card.search-card {
     width: 100%;
     border-radius: 16px 16px 0 0;
     max-height: 92dvh;
+    padding: 20px var(--touch-gutter) calc(20px + var(--touch-safe-bottom));
+  }
+  html[data-layout="touch"] .modal-card h2 {
+    font-size: var(--touch-title);
+    margin-bottom: 12px;
+  }
+  html[data-layout="touch"] .modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  html[data-layout="touch"] .modal-actions .btn {
+    width: 100%;
+    min-height: var(--touch-control);
+    margin-top: 0;
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .search-hit {
+    gap: 12px;
+    padding: 10px;
+  }
+  html[data-layout="touch"] .search-hit img {
+    width: 48px;
+    height: 72px;
+  }
+  html[data-layout="touch"] .search-hit .name {
+    font-size: var(--touch-body);
+  }
+  html[data-layout="touch"] .search-hit .kind {
+    font-size: var(--touch-meta);
+  }
+
+  /* Player — Netflix/YouTube-style full-bleed landscape chrome */
+  html[data-layout="touch"] #screen-player {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    background: #000;
+  }
+  html[data-layout="touch"] #screen-player.active {
+    display: block;
+  }
+  /* CSS rotate when native orientation.lock is unavailable (typical on iOS Safari). */
+  html[data-layout="touch"] #screen-player.is-forced-landscape {
+    inset: auto;
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100dvw;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    transform: rotate(90deg) translateY(-100%);
+    transform-origin: top left;
+  }
+  html[data-layout="touch"] .player-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+  html[data-layout="touch"] .player-overlay {
+    padding:
+      calc(10px + var(--touch-safe-top))
+      max(16px, env(safe-area-inset-right, 0px))
+      calc(12px + var(--touch-safe-bottom))
+      max(16px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.72) 0%,
+      transparent 26%,
+      transparent 58%,
+      rgba(0, 0, 0, 0.78) 100%
+    );
+    transition: opacity var(--duration-medium) var(--ease-standard);
+  }
+  html[data-layout="touch"] .player-top {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  html[data-layout="touch"] #player-close {
+    order: 0;
+    width: 44px;
+    height: 44px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 0;
+  }
+  html[data-layout="touch"] .player-title {
+    order: 1;
+    flex: 1 1 auto;
+    font-size: 16px;
+    font-weight: 600;
+    max-width: none;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  html[data-layout="touch"] .player-epg {
+    order: 2;
+    flex: 1 1 100%;
+    font-size: var(--touch-meta);
+  }
+  html[data-layout="touch"] .player-icon-btn {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+  html[data-layout="touch"] .player-icon-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+  html[data-layout="touch"] .player-center {
+    gap: 28px;
+  }
+  html[data-layout="touch"] .player-transport {
+    width: 48px;
+    height: 48px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 0;
+  }
+  html[data-layout="touch"] .player-transport.play {
+    width: 64px;
+    height: 64px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #0a0a0a;
+  }
+  html[data-layout="touch"] .player-transport svg {
+    width: 28px;
+    height: 28px;
+  }
+  html[data-layout="touch"] .player-transport.play svg {
+    width: 32px;
+    height: 32px;
+  }
+  html[data-layout="touch"] .player-bottom {
+    gap: 10px;
+  }
+  html[data-layout="touch"] .player-time {
+    font-size: 12px;
+    min-width: 40px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  html[data-layout="touch"] .player-scrub {
+    height: 4px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: var(--radius-full);
+  }
+  html[data-layout="touch"] .player-scrub.is-dragging,
+  html[data-layout="touch"] .player-scrub:active {
+    height: 8px;
+  }
+  html[data-layout="touch"] .player-scrub-knob {
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    margin-top: -7px;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 3px rgba(255, 122, 18, 0.25);
+  }
+  html[data-layout="touch"] .player-actions {
+    flex-wrap: wrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  html[data-layout="touch"] .player-series-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+  html[data-layout="touch"] .player-action {
+    flex: 0 0 auto;
+    font-size: 12px;
+    min-height: 40px;
+    padding: 6px 10px;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-full);
+  }
+  html[data-layout="touch"] .player-action svg {
+    width: 16px;
+    height: 16px;
+  }
+  html[data-layout="touch"] .player-action-label {
+    white-space: nowrap;
+  }
+  html[data-layout="touch"] .player-panel {
+    max-height: min(50dvh, 360px);
+  }
+}
+
+/* —— Phone chrome: bottom tabs (phones only; tablets keep top nav) —— */
+@media (max-width: 640px) {
+  html[data-layout="touch"] {
+    --touch-hero-h: 56vw;
+    --touch-tab-h: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Top bar: logo + actions only; tabs move to bottom */
+  html[data-layout="touch"] .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: 52px;
+    padding:
+      max(6px, var(--touch-safe-top))
+      var(--touch-gutter)
+      6px;
+    background: var(--color-background-body);
+  }
+  html[data-layout="touch"] .top-bar::before {
+    opacity: 1;
+    height: 100%;
+    background: var(--color-background-body);
+  }
+  html[data-layout="touch"] .top-bar .brand-logo {
+    height: 32px;
+    width: auto;
+    max-height: 32px;
+    max-width: none;
+    aspect-ratio: 950 / 818;
+    object-fit: contain;
+  }
+  html[data-layout="touch"] .top-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    order: 0;
+    flex: none;
+    z-index: 50;
+    display: flex;
+    justify-content: space-around;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    max-width: none;
+    overflow: visible;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-background-surface);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  html[data-layout="touch"] .nav-pill {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    border-radius: var(--radius-element);
+    white-space: nowrap;
+  }
+  html[data-layout="touch"] .nav-pill.is-active {
+    background: var(--color-overlay-hover);
+    color: var(--color-on-dark);
   }
 }
 
@@ -478,7 +1452,9 @@ html[data-layout="touch"] .splash-logo {
     --touch-hero-h: min(48vh, 360px);
     --touch-card-landscape-w: min(40vw, 320px);
     --touch-card-portrait-w: min(22vw, 160px);
+    --touch-display: 36px;
     --touch-title: 32px;
+    --touch-tab-h: 0px;
     --login-card-max: 440px;
     --login-title-size: 1.75rem;
     --login-card-pad-y: 28px;
@@ -497,7 +1473,22 @@ html[data-layout="touch"] .splash-logo {
     display: grid;
     grid-template-columns: minmax(180px, 240px) 1fr;
   }
-  html[data-layout="touch"] .settings-nav,
+  /* Tablet: restore master/detail rail (not phone chip strip) */
+  html[data-layout="touch"] .settings-nav {
+    display: flex !important;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  html[data-layout="touch"] .settings-hub {
+    display: none !important;
+  }
+  html[data-layout="touch"] #settings-back {
+    display: none !important;
+  }
+  html[data-layout="touch"] .settings-scope-touch {
+    display: none !important;
+  }
   html[data-layout="touch"] .episodes-seasons {
     flex-direction: column;
     overflow-x: hidden;
@@ -520,4 +1511,131 @@ html[data-layout="touch"] .splash-logo {
   html[data-layout="touch"] .modal {
     align-items: center;
   }
+  html[data-layout="touch"] #screen-home.no-hero .rows {
+    padding-top: 72px;
+  }
+}
+
+/* Search is a full-screen poster grid. Other modals stay bottom sheets.
+   These follow the phone/tablet rules above so they win on the same selectors. */
+html[data-layout="touch"] #search-modal {
+  padding: 0;
+  align-items: stretch;
+  background: var(--color-background-body);
+}
+html[data-layout="touch"] .modal-card.search-card {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--color-background-body);
+  display: flex;
+  flex-direction: column;
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(var(--touch-gutter) + env(safe-area-inset-right, 0px))
+    0
+    calc(var(--touch-gutter) + env(safe-area-inset-left, 0px));
+}
+html[data-layout="touch"] .search-bar { gap: 10px; }
+html[data-layout="touch"] .search-field {
+  min-height: 44px;
+  padding: 0 8px 0 12px;
+  gap: 8px;
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+}
+html[data-layout="touch"] .search-field-icon { width: 18px; height: 18px; }
+html[data-layout="touch"] .search-field input {
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 16px;
+}
+html[data-layout="touch"] .search-clear {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+html[data-layout="touch"] .search-bar .btn {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+html[data-layout="touch"] .search-filters,
+html[data-layout="touch"] .search-recent-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  margin-top: 12px;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+html[data-layout="touch"] .search-chip {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+html[data-layout="touch"] .search-recents { margin-top: 12px; }
+html[data-layout="touch"] .search-recents-head,
+html[data-layout="touch"] .search-clear-recents { font-size: 13px; }
+html[data-layout="touch"] .search-status {
+  margin-top: 12px;
+  font-size: 13px;
+}
+html[data-layout="touch"] .search-card .search-results {
+  max-height: none;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+  padding: 2px 2px 32px;
+}
+html[data-layout="touch"] .search-card .search-hit {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 6px;
+  background: transparent;
+}
+html[data-layout="touch"] .search-card .search-hit img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+html[data-layout="touch"] .search-card .search-hit.is-live img {
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: contain;
+  padding: 8px;
+}
+html[data-layout="touch"] .search-card .search-hit .name { font-size: 13px; }
+html[data-layout="touch"] .search-card .search-hit .kind { font-size: 11px; }
+html[data-layout="touch"] .search-more {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+html[data-layout="touch"] .hero-synopsis:empty { display: none; }
+html[data-layout="touch"] .shelf-grid .card.portrait { height: auto; }
+
+/* Larger touch area than the visible scrub bar */
+html[data-layout="touch"] .player-scrub { touch-action: none; }
+html[data-layout="touch"] .player-scrub::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -18px;
+  bottom: -18px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html[data-layout="touch"] button.focusable:focus {
+    box-shadow: none;
+    outline: none;
+    transform: none;
+  }
+  html[data-layout="touch"] .card.focusable:focus,
+  html[data-layout="touch"] .profile-tile.focusable:focus { border-color: transparent; }
 }

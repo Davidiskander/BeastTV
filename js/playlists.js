@@ -43,12 +43,35 @@
     return { movies: 0, shows: 0, channels: 0 };
   }
 
+  function capacitorNative() {
+    const C = global.Capacitor;
+    if (!C) return false;
+    if (typeof C.isNativePlatform === 'function') return !!C.isNativePlatform();
+    if (typeof C.getPlatform === 'function') {
+      const p = C.getPlatform();
+      return p === 'ios' || p === 'android';
+    }
+    return false;
+  }
+
+  /** Non-simple headers are only safe when CapacitorHttp patches fetch (native URLSession). */
+  function capacitorHttpEnabled() {
+    try {
+      const cfg = global.CapacitorNativeConfig;
+      if (cfg && cfg.httpEnabled === true) return true;
+    } catch (e) {
+      /* ignore */
+    }
+    return false;
+  }
+
   function normalizePlaylist(p) {
     const counts = p && p.counts ? p.counts : emptyCounts();
-    return {
+    const out = {
       id: String((p && p.id) || uid()),
       name: String((p && p.name) || 'Playlist').slice(0, NAME_MAX),
       url: String((p && p.url) || '').trim(),
+      username: String((p && p.username) || '').trim(),
       enabled: !!(p && p.enabled),
       counts: {
         movies: Number(counts.movies) || 0,
@@ -58,6 +81,16 @@
       fetchedAt: p && p.fetchedAt ? Number(p.fetchedAt) : null,
       error: p && p.error ? String(p.error) : null,
     };
+    if (!capacitorNative() && p && p.password != null && p.password !== '') {
+      out.password = String(p.password);
+    }
+    return out;
+  }
+
+  function stripPlaylistForDisk(p) {
+    const copy = normalizePlaylist(p);
+    if (capacitorNative()) delete copy.password;
+    return copy;
   }
 
   function defaultDoc() {
@@ -103,10 +136,66 @@
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        playlists: (doc.playlists || []).map(normalizePlaylist),
+        playlists: (doc.playlists || []).map(stripPlaylistForDisk),
         seeded: true,
       })
     );
+  }
+
+  async function setPlaylistCredentials(id, username, password, opts) {
+    const options = opts || {};
+    const patch = { username: String(username || '').trim() };
+    if (!capacitorNative()) {
+      if (password != null && password !== '') patch.password = String(password);
+      else if (options.clearPassword) patch.password = '';
+    }
+    const next = updatePlaylistFields(id, patch);
+    if (capacitorNative() && global.CinemaSecureStore) {
+      if (password != null && password !== '') {
+        await CinemaSecureStore.setPlaylistPassword(id, password);
+      } else if (options.clearPassword) {
+        await CinemaSecureStore.clearPlaylistPassword(id);
+      }
+    }
+    return next;
+  }
+
+  async function getPlaylistCredentials(playlist) {
+    const pl = typeof playlist === 'string' ? getById(playlist) : playlist;
+    if (!pl) return { username: '', password: '' };
+    const username = String(pl.username || '').trim();
+    let password = '';
+    if (capacitorNative() && global.CinemaSecureStore) {
+      password = (await CinemaSecureStore.getPlaylistPassword(pl.id)) || '';
+    } else {
+      password = String(pl.password || '');
+    }
+    return { username: username, password: password };
+  }
+
+  async function hasPlaylistPassword(id) {
+    const creds = await getPlaylistCredentials(id);
+    return !!(creds && creds.password);
+  }
+
+  function basicAuthHeader(username, password) {
+    const token = btoa(unescape(encodeURIComponent(username + ':' + password)));
+    return 'Basic ' + token;
+  }
+
+  function applyAuthQueryParams(url, username, password) {
+    const href = String(url || '');
+    if (!username) return href;
+    try {
+      const u = new URL(href);
+      if (!u.searchParams.has('username') && !u.searchParams.has('user')) {
+        u.searchParams.set('username', username);
+        u.searchParams.set('password', password || '');
+      }
+      return u.toString();
+    } catch (e) {
+      return href;
+    }
   }
 
   function ensureDefaults(doc) {
@@ -500,15 +589,54 @@
     }
   }
 
-  async function fetchText(url) {
-    const res = await fetch(resolveFetchUrl(url), {
-      method: 'GET',
-      cache: 'no-store',
-      headers: {
-        Accept: 'audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain,*/*',
-        'User-Agent': USER_AGENT,
-      },
-    });
+  function playlistFetchHeaders(extra) {
+    // Avoid CORS preflight on Safari/WKWebView unless CapacitorHttp is actually patching fetch.
+    const nativeHttp = capacitorNative() && capacitorHttpEnabled();
+    const headers = nativeHttp
+      ? {
+          Accept: 'audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain,*/*',
+          'User-Agent': USER_AGENT,
+        }
+      : { Accept: '*/*' };
+    if (extra) {
+      Object.keys(extra).forEach(function (k) {
+        // Authorization forces a preflight; only send it when CapacitorHttp bypasses CORS.
+        if (k === 'Authorization' && !nativeHttp) return;
+        headers[k] = extra[k];
+      });
+    }
+    return headers;
+  }
+
+  function friendlyNetworkError(err) {
+    const msg = String((err && err.message) || err || '');
+    if (/load failed|failed to fetch|networkerror|network request failed|the internet connection appears to be offline/i.test(msg)) {
+      return new Error(
+        'Could not reach the playlist URL. Check the link and network, or add username/password if the list requires auth.'
+      );
+    }
+    return err instanceof Error ? err : new Error(msg || 'Request failed');
+  }
+
+  async function fetchText(url, credentials) {
+    let target = resolveFetchUrl(url);
+    const extra = {};
+    const user = credentials && String(credentials.username || '').trim();
+    const pass = credentials && credentials.password != null ? String(credentials.password) : '';
+    if (user) {
+      target = applyAuthQueryParams(target, user, pass);
+      extra.Authorization = basicAuthHeader(user, pass);
+    }
+    let res;
+    try {
+      res = await fetch(target, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: playlistFetchHeaders(extra),
+      });
+    } catch (err) {
+      throw friendlyNetworkError(err);
+    }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.text();
   }
@@ -539,7 +667,8 @@
         return cached;
       }
     }
-    const text = await fetchText(pl.url);
+    const creds = await getPlaylistCredentials(pl);
+    const text = await fetchText(pl.url, creds);
     const catalog = parseM3U(text, pl);
     await writePlaylistCache(pl.id, catalog);
     updatePlaylistFields(pl.id, {
@@ -561,32 +690,53 @@
     }
   }
 
-  function add(name, url) {
+  async function add(name, url, creds) {
     const doc = load();
     if (doc.playlists.length >= MAX_PLAYLISTS) {
       throw new Error('Playlist limit reached (' + MAX_PLAYLISTS + ').');
     }
+    const credentials = creds || {};
     const pl = normalizePlaylist({
       id: uid(),
       name: validateName(name),
       url: validateUrl(url),
+      username: credentials.username || '',
+      password: credentials.password || '',
       enabled: false,
       counts: emptyCounts(),
     });
     doc.playlists.push(pl);
     save(doc);
-    return pl;
+    if (capacitorNative() && global.CinemaSecureStore && credentials.password) {
+      await CinemaSecureStore.setPlaylistPassword(pl.id, credentials.password);
+    }
+    return getById(pl.id) || pl;
   }
 
-  function update(id, fields) {
+  async function update(id, fields) {
     const patch = {};
     if (fields && fields.name != null) patch.name = validateName(fields.name);
     if (fields && fields.url != null) patch.url = validateUrl(fields.url);
     if (fields && fields.enabled != null) patch.enabled = !!fields.enabled;
-    return updatePlaylistFields(id, patch);
+    if (fields && fields.username != null) {
+      patch.username = String(fields.username || '').trim();
+      if (!patch.username && !capacitorNative()) patch.password = '';
+    }
+    if (fields && fields.password != null && fields.password !== '' && !capacitorNative()) {
+      patch.password = String(fields.password);
+    }
+    const next = updatePlaylistFields(id, patch);
+    if (capacitorNative() && global.CinemaSecureStore) {
+      if (fields && fields.password != null && fields.password !== '') {
+        await CinemaSecureStore.setPlaylistPassword(id, fields.password);
+      } else if (fields && fields.username != null && !String(fields.username || '').trim()) {
+        await CinemaSecureStore.clearPlaylistPassword(id);
+      }
+    }
+    return getById(id) || next;
   }
 
-  function remove(id) {
+  async function remove(id) {
     const doc = load();
     const sid = String(id || '');
     const before = doc.playlists.length;
@@ -596,6 +746,9 @@
     if (doc.playlists.length === before) throw new Error('Playlist not found');
     save(doc);
     clearPlaylistCache(sid);
+    if (global.CinemaSecureStore && CinemaSecureStore.clearPlaylistPassword) {
+      await CinemaSecureStore.clearPlaylistPassword(sid);
+    }
     return doc.playlists;
   }
 
@@ -687,6 +840,38 @@
     return mergeLiveCatalogs(parts);
   }
 
+  /** Load bundled DEFAULT playlists for this session without flipping saved enabled flags. */
+  async function loadBundledLiveCatalog(options) {
+    const opts = options || {};
+    const doc = load();
+    const byId = Object.create(null);
+    (doc.playlists || []).forEach(function (p) {
+      byId[p.id] = p;
+    });
+    const parts = [];
+    for (let i = 0; i < DEFAULTS.length; i++) {
+      const d = DEFAULTS[i];
+      const existing = byId[d.id];
+      const playlist = normalizePlaylist({
+        id: d.id,
+        name: (existing && existing.name) || d.name,
+        url: (existing && existing.url) || d.url,
+        username: (existing && existing.username) || '',
+        enabled: true,
+        counts: emptyCounts(),
+      });
+      try {
+        if (opts.onProgress) {
+          opts.onProgress('Loading ' + playlist.name + '…');
+        }
+        parts.push(await loadPlaylistCatalog(playlist, opts));
+      } catch (err) {
+        console.warn('Bundled playlist load failed', d.id, err);
+      }
+    }
+    return mergeLiveCatalogs(parts);
+  }
+
   global.CinemaPlaylists = {
     STORAGE_KEY: STORAGE_KEY,
     DEFAULTS: DEFAULTS,
@@ -704,10 +889,16 @@
     setEnabled: setEnabled,
     refreshPlaylist: refreshPlaylist,
     fetchAndParse: fetchAndParse,
+    fetchText: fetchText,
     parseM3U: parseM3U,
     classifyGroup: classifyGroup,
     loadEnabledLiveCatalog: loadEnabledLiveCatalog,
+    loadBundledLiveCatalog: loadBundledLiveCatalog,
     mergeLiveCatalogs: mergeLiveCatalogs,
     emptyLiveCatalog: emptyLiveCatalog,
+    getPlaylistCredentials: getPlaylistCredentials,
+    hasPlaylistPassword: hasPlaylistPassword,
+    setPlaylistCredentials: setPlaylistCredentials,
+    applyAuthQueryParams: applyAuthQueryParams,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
