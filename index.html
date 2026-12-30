@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, height=1080, user-scalable=no" />
+  <meta name="referrer" content="no-referrer" />
   <script>
-    /* Capacitor / Apple: swap to a device viewport before CSS paints. */
+    /* Non-TV browsers: device viewport before CSS paints. TV packs keep 1920×1080. */
     (function () {
-      var C = window.Capacitor;
-      var native = C && (
-        (typeof C.isNativePlatform === 'function' && C.isNativePlatform()) ||
-        (typeof C.getPlatform === 'function' && C.getPlatform() !== 'web')
-      );
-      if (!native) return;
+      var ua = String((navigator && navigator.userAgent) || '');
+      var isTv =
+        typeof window.PalmServiceBridge !== 'undefined' ||
+        typeof window.PalmSystem !== 'undefined' ||
+        typeof window.tizen !== 'undefined' ||
+        /AFT|FireTV|AmazonWebAppPlatform/i.test(ua) ||
+        (/Android/i.test(ua) && (/TV|Leanback|SmartTV/i.test(ua) || /BRAVIA|MIBOX|SHIELD/i.test(ua)));
+      if (isTv) return;
+
       var meta = document.querySelector('meta[name="viewport"]');
       if (meta) {
         meta.setAttribute(
@@ -19,14 +23,45 @@
           'width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no'
         );
       }
-      document.documentElement.classList.add('capacitor');
+
+      var C = window.Capacitor;
+      var native = C && (
+        (typeof C.isNativePlatform === 'function' && C.isNativePlatform()) ||
+        (typeof C.getPlatform === 'function' && C.getPlatform() !== 'web')
+      );
+      if (native) document.documentElement.classList.add('capacitor');
+    })();
+  </script>
+  <script>
+    (function () {
+      var theme = 'midnight-glacier';
+      var ids = {
+        'midnight-glacier': 1,
+        'velvet-ember': 1,
+        aurora: 1,
+        'crimson-noir': 1
+      };
+      try {
+        var raw = localStorage.getItem('cinema.profiles');
+        var doc = raw ? JSON.parse(raw) : null;
+        if (doc && doc.activeProfileId && doc.profiles) {
+          for (var i = 0; i < doc.profiles.length; i++) {
+            if (doc.profiles[i] && doc.profiles[i].id === doc.activeProfileId) {
+              var saved = doc.profiles[i].themeId;
+              if (ids[saved]) theme = saved;
+              break;
+            }
+          }
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
   <title>Beast TV</title>
   <link rel="icon" href="assets/beast-tv-logo.png" />
-  <link rel="stylesheet" href="css/tokens.css?v=20" />
-  <link rel="stylesheet" href="css/app.css?v=20" />
-  <link rel="stylesheet" href="css/touch.css?v=20" />
+  <link rel="stylesheet" href="css/tokens.css?v=35" />
+  <link rel="stylesheet" href="css/app.css?v=35" />
+  <link rel="stylesheet" href="css/touch.css?v=35" />
 </head>
 <body>
   <div id="app">
@@ -50,7 +85,7 @@
         </div>
         <div class="splash-mark">
           <div class="splash-clip">
-            <img class="splash-logo" src="assets/beast-tv-logo.png" alt="Beast TV" draggable="false" />
+            <img class="splash-logo" src="assets/beast-tv-logo.png" alt="Beast TV" width="950" height="884" draggable="false" />
           </div>
           <div class="splash-meniscus-mask" aria-hidden="true">
             <div class="splash-meniscus">
@@ -65,13 +100,14 @@
             </div>
           </div>
         </div>
+        <div class="splash-spinner" aria-hidden="true"></div>
       </div>
     </section>
 
     <!-- Household Xtream login -->
     <section id="screen-login" class="screen" aria-label="Sign in">
       <div class="login-layout">
-        <img class="brand-logo login-logo" src="assets/beast-tv-logo.png" alt="Beast TV" draggable="false" />
+        <img class="brand-logo login-logo" src="assets/beast-tv-logo.png" alt="Beast TV" width="950" height="884" draggable="false" />
         <div class="login-card">
         <h1>Sign in to your household</h1>
         <p class="muted">Easiest on a TV: scan the QR with your phone (same Wi‑Fi), or type below.</p>
@@ -104,11 +140,18 @@
               autocapitalize="off" autocorrect="off" spellcheck="false" />
           </label>
           <p id="login-error" class="error" hidden></p>
+          <div id="login-cleartext" class="login-cleartext" hidden>
+            <p id="login-cleartext-msg" class="login-cleartext-msg"></p>
+            <div class="login-cleartext-actions">
+              <button id="login-cleartext-cancel" type="button" class="btn ghost focusable">Cancel</button>
+              <button id="login-cleartext-continue" type="button" class="btn primary focusable">Continue</button>
+            </div>
+          </div>
           <button id="login-submit" type="submit" class="btn primary focusable" data-focus="login">
             Continue
           </button>
           <button id="login-playlists" type="button" class="btn ghost focusable">
-            Continue with playlists
+            Manage playlists
           </button>
         </form>
         </div>
@@ -118,7 +161,7 @@
     <!-- Who's watching -->
     <section id="screen-profiles" class="screen" aria-label="Who is watching">
       <div class="profiles-wrap">
-        <img class="brand-logo profiles-logo" src="assets/beast-tv-logo.png" alt="Beast TV" draggable="false" />
+        <img class="brand-logo profiles-logo" src="assets/beast-tv-logo.png" alt="Beast TV" width="950" height="884" draggable="false" />
         <h1 id="profiles-title">Who's watching?</h1>
         <div id="profile-grid" class="profile-grid">
           <button id="profile-add" class="profile-tile add focusable" type="button">
@@ -147,7 +190,7 @@
     <section id="screen-home" class="screen" aria-label="Home">
       <header class="top-bar">
         <div class="brand-lockup">
-          <img class="brand-logo" src="assets/beast-tv-mark.png" alt="Beast TV" draggable="false" />
+          <img class="brand-logo" src="assets/beast-tv-mark.png" alt="Beast TV" width="950" height="818" draggable="false" />
         </div>
         <nav class="top-nav" aria-label="Primary">
           <button type="button" class="nav-pill focusable is-active" data-tab="home">Home</button>
@@ -157,15 +200,19 @@
         </nav>
         <div class="top-actions">
           <button id="search-btn" type="button" class="icon-btn focusable" aria-label="Search" title="Search">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20 20l-3.5-3.5"></path>
             </svg>
           </button>
           <button id="settings-btn" type="button" class="icon-btn focusable" aria-label="Settings" title="Settings">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h10"></path>
+              <path d="M18 7h2"></path>
+              <circle cx="16" cy="7" r="2"></circle>
+              <path d="M4 17h2"></path>
+              <path d="M10 17h10"></path>
+              <circle cx="8" cy="17" r="2"></circle>
             </svg>
           </button>
           <button id="profile-chip" type="button" class="profile-chip focusable" title="Switch profile">
@@ -176,7 +223,11 @@
 
       <div id="home-scroll" class="home-scroll">
       <div id="hero" class="hero">
+        <img id="hero-backdrop-fill" class="hero-backdrop-fill" alt="" hidden
+          referrerpolicy="no-referrer"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
         <img id="hero-backdrop" class="hero-backdrop" alt="" hidden
+          referrerpolicy="no-referrer"
           src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
         <video id="hero-preview" class="hero-video" muted playsinline></video>
         <div class="hero-side-gradient"></div>
@@ -188,18 +239,27 @@
           <p id="hero-sub" class="hero-synopsis"></p>
           <div class="hero-actions">
             <button id="hero-play" type="button" class="btn play focusable">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8.5 6.2v11.6L18.2 12 8.5 6.2z"/></svg>
               <span>Play</span>
             </button>
-            <button id="hero-fav" type="button" class="btn round focusable" aria-label="My List">+</button>
+            <button id="hero-fav" type="button" class="btn round focusable" aria-label="My List">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>
+            </button>
             <button id="hero-info" type="button" class="btn round focusable" aria-label="More info" title="More info">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="9"></circle>
-                <line x1="12" y1="11" x2="12" y2="16"></line>
-                <circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"></circle>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <circle cx="12" cy="12" r="8.2"></circle>
+                <path d="M12 11.2V16"></path>
+                <circle cx="12" cy="8.2" r="0.9" fill="currentColor" stroke="none"></circle>
               </svg>
             </button>
-            <button id="hero-hide" type="button" class="btn ghost focusable" aria-label="Hide title">Hide</button>
+            <button id="hero-hide" type="button" class="btn ghost focusable" aria-label="Hide title">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12s3.4-6.5 9-6.5S21 12 21 12s-3.4 6.5-9 6.5S3 12 3 12z"></path>
+                <circle cx="12" cy="12" r="2.4"></circle>
+                <path d="M4 20L20 4"></path>
+              </svg>
+              <span>Hide</span>
+            </button>
           </div>
         </div>
         <div id="hero-dots" class="hero-dots" aria-hidden="true"></div>
@@ -225,11 +285,15 @@
     <!-- Settings -->
     <section id="screen-settings" class="screen" aria-label="Settings">
       <header class="settings-header">
-        <h1>Settings</h1>
-        <p id="settings-subtitle" class="muted">Show or hide categories and channels for this profile</p>
+        <button id="settings-back" type="button" class="btn ghost focusable" hidden>Back</button>
+        <div class="settings-header-copy">
+          <h1 id="settings-title">Settings</h1>
+          <p id="settings-subtitle" class="muted">Show or hide categories and channels for this profile</p>
+        </div>
         <button id="settings-close" type="button" class="btn ghost focusable">Done</button>
       </header>
-      <div class="settings-layout">
+      <div id="settings-hub" class="settings-hub" hidden></div>
+      <div id="settings-detail" class="settings-layout">
         <nav id="settings-nav" class="settings-nav" aria-label="Settings sections">
           <div class="settings-scope" role="group" aria-label="Filter scope">
             <button type="button" class="settings-scope-btn focusable is-active" data-scope="profile">This profile</button>
@@ -240,8 +304,13 @@
           <button type="button" class="settings-nav-item focusable" data-section="series">Series categories</button>
           <button type="button" class="settings-nav-item focusable" data-section="live">Live categories</button>
           <button type="button" class="settings-nav-item focusable" data-section="hidden">Hidden titles</button>
+          <button type="button" class="settings-nav-item focusable" data-section="appearance">Appearance</button>
         </nav>
         <div class="settings-main">
+          <div id="settings-scope-touch" class="settings-scope settings-scope-touch" role="group" aria-label="Filter scope" hidden>
+            <button type="button" class="settings-scope-btn focusable is-active" data-scope="profile">This profile</button>
+            <button type="button" class="settings-scope-btn focusable" data-scope="global">All profiles</button>
+          </div>
           <div class="settings-toolbar">
             <button id="settings-show-all" type="button" class="btn ghost focusable">Show all</button>
             <button id="settings-hide-all" type="button" class="btn ghost focusable">Hide all</button>
@@ -256,7 +325,11 @@
 
     <!-- Movie / series info (series includes inline episodes) -->
     <section id="screen-title" class="screen" aria-label="About this title">
+      <img id="title-backdrop-fill" class="title-backdrop-fill" alt="" hidden
+        referrerpolicy="no-referrer"
+        src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
       <img id="title-backdrop" class="title-backdrop" alt="" hidden
+        referrerpolicy="no-referrer"
         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
       <div class="title-shade"></div>
       <button id="title-back" type="button" class="btn ghost focusable title-back">Back</button>
@@ -267,10 +340,13 @@
             <h1 id="title-name"></h1>
             <div class="title-actions">
               <button id="title-play" type="button" class="btn play focusable">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8.5 6.2v11.6L18.2 12 8.5 6.2z"/></svg>
                 <span id="title-play-label">Play</span>
               </button>
-              <button id="title-fav" type="button" class="btn round focusable" aria-label="My List">+</button>
+              <button id="title-fav" type="button" class="btn round focusable" aria-label="My List">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>
+              </button>
+              <button id="title-remove" type="button" class="btn ghost focusable" aria-label="Remove from Continue Watching" hidden>Remove from Continue Watching</button>
             </div>
             <div class="title-detail-grid">
               <div class="title-detail-main">
@@ -367,10 +443,18 @@
               <span class="player-action-label">Speed (1x)</span>
             </button>
             <button id="player-audio" type="button" class="player-action focusable">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 10v4h3l4 3V7L8 10H5z"></path>
+                <path d="M16 9.5a3.5 3.5 0 0 1 0 5"></path>
               </svg>
               <span class="player-action-label">Audio & Subtitles</span>
+            </button>
+            <button id="player-subs" type="button" class="player-action focusable" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3.5" y="6" width="17" height="12" rx="2"></rect>
+                <path d="M7 12h4M13 12h4M7 15h10"></path>
+              </svg>
+              <span class="player-action-label" id="player-subs-label">Subtitles off</span>
             </button>
             <span id="player-series-actions" class="player-series-actions" hidden>
               <button id="player-episodes" type="button" class="player-action focusable">
@@ -409,7 +493,7 @@
 
   <div id="card-hover" class="card-hover" hidden>
     <div class="card-hover-art">
-      <img id="card-hover-img" alt=""
+      <img id="card-hover-img" alt="" referrerpolicy="no-referrer"
         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
       <div class="card-hover-shade"></div>
     </div>
@@ -439,15 +523,28 @@
   <!-- Search overlay -->
   <div id="search-modal" class="modal" hidden>
     <div class="modal-card search-card">
-      <h2>Search</h2>
-      <label>
-        <span>Title</span>
-        <input id="search-input" type="text" maxlength="60" placeholder="Movie, show, or channel" />
-      </label>
-      <div id="search-results" class="search-results"></div>
-      <div class="modal-actions">
+      <div class="search-bar">
+        <label class="search-field">
+          <svg class="search-field-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="search-input" class="focusable" type="search" enterkeyhint="search" maxlength="80"
+            placeholder="Movies, shows, channels" aria-label="Search" autocomplete="off"
+            autocapitalize="off" autocorrect="off" spellcheck="false" />
+          <button id="search-clear" type="button" class="search-clear focusable" hidden aria-label="Clear search">Clear</button>
+        </label>
         <button id="search-close" type="button" class="btn ghost focusable">Close</button>
       </div>
+      <div id="search-filters" class="search-filters" role="tablist" aria-label="Search type">
+        <button type="button" class="search-chip focusable is-active" data-kind="all" aria-pressed="true">All</button>
+        <button type="button" class="search-chip focusable" data-kind="vod" aria-pressed="false">Movies</button>
+        <button type="button" class="search-chip focusable" data-kind="series" aria-pressed="false">Series</button>
+        <button type="button" class="search-chip focusable" data-kind="live" aria-pressed="false">Live TV</button>
+      </div>
+      <div id="search-recents" class="search-recents" hidden></div>
+      <p id="search-status" class="search-status muted"></p>
+      <div id="search-results" class="search-results"></div>
     </div>
   </div>
 
@@ -463,6 +560,16 @@
         <span>Playlist URL</span>
         <input id="modal-url" class="focusable" type="text" maxlength="500" placeholder="https://… or playlists/file.m3u" />
       </label>
+      <label id="modal-user-label" hidden>
+        <span>Username <span class="muted">(optional)</span></span>
+        <input id="modal-user" class="focusable" type="text" maxlength="120" autocomplete="username"
+          autocapitalize="off" autocorrect="off" spellcheck="false" />
+      </label>
+      <label id="modal-pass-label" hidden>
+        <span>Password <span class="muted">(optional)</span></span>
+        <input id="modal-pass" class="focusable" type="password" maxlength="200" autocomplete="current-password"
+          autocapitalize="off" autocorrect="off" spellcheck="false" />
+      </label>
       <p id="modal-error" class="error" hidden></p>
       <div class="modal-actions">
         <button id="modal-delete" type="button" class="btn ghost danger focusable" hidden>Delete</button>
@@ -476,19 +583,24 @@
   <script src="vendor/qrcode.js"></script>
   <script src="config.example.js"></script>
   <script src="config.local.js"></script>
-  <script src="js/config.js?v=20"></script>
-  <script src="js/secure-store.js?v=20"></script>
-  <script src="js/platform.js?v=20"></script>
-  <script src="js/keys.js?v=20"></script>
-  <script src="js/player-utils.js?v=20"></script>
-  <script src="js/xtream.js?v=20"></script>
-  <script src="js/profiles.js?v=20"></script>
-  <script src="js/library.js?v=20"></script>
-  <script src="js/playlists.js?v=20"></script>
-  <script src="js/pair-login.js?v=20"></script>
-  <script src="js/player.js?v=20"></script>
-  <script src="js/settings.js?v=20"></script>
-  <script src="js/home.js?v=20"></script>
-  <script src="js/app.js?v=20"></script>
+  <script src="js/config.js?v=35"></script>
+  <script src="js/secure-store.js?v=35"></script>
+  <script src="js/platform.js?v=35"></script>
+  <script src="js/keys.js?v=35"></script>
+  <script src="js/player-utils.js?v=35"></script>
+  <script src="js/art-fit.js?v=35"></script>
+  <script src="js/net.js?v=35"></script>
+  <script src="js/xtream.js?v=35"></script>
+  <script src="js/profiles.js?v=35"></script>
+  <script src="js/theme.js?v=35"></script>
+  <script src="js/library.js?v=35"></script>
+  <script src="js/playlists.js?v=35"></script>
+  <script src="js/pair-login.js?v=35"></script>
+  <script src="js/player.js?v=35"></script>
+  <script src="js/settings.js?v=35"></script>
+  <script src="js/collections.js?v=35"></script>
+  <script src="js/home.js?v=35"></script>
+  <script src="js/search.js?v=35"></script>
+  <script src="js/app.js?v=35"></script>
 </body>
 </html>

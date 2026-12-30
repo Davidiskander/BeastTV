@@ -50,8 +50,16 @@ npm run build:apple    # after CSS/JS changes for Capacitor
 | tv-1080 | 1920×1080 | tv |
 | tv-hd | 1280×720 | tv |
 | phone-ios | 390×844 | touch |
+| phone-android | 360×800 | touch |
 | tablet-ipad | 768×1024 | touch |
 | mac-touch | 1280×800 | touch |
+
+Behavior specs (no shared assertion loop):
+
+| File | Axis |
+|------|------|
+| `test/layout/touch.behavior.spec.js` | scroll, static splash, busy spinner, live-only tabs, landscape player class |
+| `test/layout/tv.behavior.spec.js` | liquid splash, all four tabs, no forced player rotate |
 
 Each screen checks smoke selectors, **horizontal overflow** of key chrome, and a screenshot under `test/layout/layout.spec.js-snapshots/`.
 
@@ -66,6 +74,6 @@ Sizing uses login component tokens on `html[data-layout="touch"]` (`--login-titl
 
 1. Household **password** is stored in the iOS Keychain via `@aparajita/capacitor-secure-storage` — not plaintext `localStorage`.
 2. Bare server hosts prefer **HTTPS** on touch; HTTP login requires an explicit confirm.
-3. iOS ATS: no blanket `NSAllowsArbitraryLoads`; media/WebView cleartext exceptions only.
+3. iOS ATS: `NSAllowsArbitraryLoads` on — required for CapacitorHttp cleartext IPTV APIs (WebContent exceptions do not cover native URLSession).
 4. Stream URLs that embed credentials are never logged in full (`CinemaXtream.redactUrl`).
 5. Login hints/errors use `textContent`; password field disables autocapitalize/autocorrect/spellcheck.

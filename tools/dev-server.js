@@ -8,6 +8,7 @@ var http = require('http');
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
+var proxy = require('./lib/proxy');
 
 var ROOT = path.resolve(__dirname, '..');
 var PORT = parseInt(process.argv[2], 10) || 8765;
@@ -102,6 +103,14 @@ var server = http.createServer(async function (req, res) {
     } catch (err) {
       return send(res, 400, 'application/json', JSON.stringify({ ok: false, error: 'invalid json' }));
     }
+  }
+
+  if (url.pathname === '/api/proxy') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return send(res, 405, 'application/json', JSON.stringify({ ok: false, error: 'method not allowed' }));
+    }
+    var result = await proxy.proxyRequest(url.searchParams.get('url'), req.headers);
+    return proxy.writeProxyResponse(res, result);
   }
 
   if (url.pathname === '/api/pair' && req.method === 'GET') {

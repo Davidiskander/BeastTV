@@ -23,13 +23,42 @@
   let episodesReturnTitle = null;
   let busyDepth = 0;
   let busyTimer = null;
+  let playlistLoginFlow = false;
+  let settingsFromLogin = false;
   const BUSY_DELAY_MS = 500;
 
+  const scrollMemory = {};
+
+  function isTouchLayout() {
+    if (window.CinemaPlatform && typeof CinemaPlatform.layout === 'function') {
+      return CinemaPlatform.layout() === 'touch';
+    }
+    return document.documentElement.getAttribute('data-layout') === 'touch';
+  }
+
   function showScreen(name) {
+    const changed = name !== currentScreen;
+    if (changed && isTouchLayout()) scrollMemory[currentScreen] = window.scrollY;
     currentScreen = name;
     Object.keys(screens).forEach(function (key) {
       screens[key].classList.toggle('active', key === name);
     });
+    if (!changed || !isTouchLayout()) return;
+    const y = name === 'home' || name === 'shelf' ? scrollMemory[name] || 0 : 0;
+    window.scrollTo(0, y);
+    // Run again after callers repaint and move focus.
+    setTimeout(function () {
+      if (currentScreen === name) window.scrollTo(0, y);
+    }, 0);
+  }
+
+  function splashIsVisible() {
+    const splash = document.getElementById('screen-splash');
+    return !!(
+      splash &&
+      splash.classList.contains('active') &&
+      !splash.hasAttribute('hidden')
+    );
   }
 
   function setBusyVisible(on, message) {
@@ -41,6 +70,11 @@
     }
     const msg = document.getElementById('app-busy-msg');
     if (msg) msg.textContent = message || 'Loading…';
+    // Touch splash already has a spinner — avoid stacking two indicators.
+    if (isTouchLayout() && splashIsVisible()) {
+      el.hidden = true;
+      return;
+    }
     el.hidden = false;
   }
 
@@ -122,22 +156,135 @@
     return !!(window.CinemaPlatform && CinemaPlatform.layout && CinemaPlatform.layout() === 'touch');
   }
 
-  async function signInWith(server, user, pass) {
-    setLoginError('');
-    var normalized = CinemaXtream.normalizeServer(server, { preferHttps: preferHttpsLogin() });
+  let cleartextGateResolver = null;
+
+  function hideCleartextGate() {
+    const el = document.getElementById('login-cleartext');
+    if (el) el.hidden = true;
+    const form = document.getElementById('login-form');
+    if (form) form.classList.remove('is-cleartext-gate');
+    cleartextGateResolver = null;
+  }
+
+  function resolveCleartextGate(ok) {
+    const resolve = cleartextGateResolver;
+    hideCleartextGate();
+    if (typeof resolve === 'function') resolve(!!ok);
+  }
+
+  function askCleartextContinue(message) {
+    return new Promise(function (resolve) {
+      const el = document.getElementById('login-cleartext');
+      const msg = document.getElementById('login-cleartext-msg');
+      if (!el || !msg) {
+        resolve(window.confirm(message));
+        return;
+      }
+      if (cleartextGateResolver) resolveCleartextGate(false);
+      msg.textContent = message;
+      el.hidden = false;
+      const form = document.getElementById('login-form');
+      if (form) form.classList.add('is-cleartext-gate');
+      cleartextGateResolver = resolve;
+      setTimeout(function () {
+        const cont = document.getElementById('login-cleartext-continue');
+        if (cont) cont.focus();
+        // Keep the warning and Cancel/Continue in view on short phones.
+        try {
+          el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        } catch (err) {
+          /* ignore */
+        }
+      }, 0);
+    });
+  }
+
+  function toHttpServerUrl(url) {
+    return String(url || '').replace(/^https:\/\//i, 'http://');
+  }
+
+  function isSignInTransportError(err) {
+    const msg = String((err && err.message) || err || '').toLowerCase();
+    if (!msg) return true;
     if (
-      preferHttpsLogin() &&
-      CinemaXtream.isCleartextServer(normalized) &&
-      !window.confirm('This server uses HTTP. Credentials will be sent without encryption. Continue?')
+      /invalid username|inactive|expired|banned|unexpected response|are required|http \d|provider blocked|466/.test(
+        msg
+      )
     ) {
       return false;
     }
+    if (err && err.name === 'TypeError') return true;
+    // Include friendlyNetworkError() wording from xtream/playlists fetch wrappers.
+    return /failed to fetch|networkerror|network request|load failed|could not reach the server|could not reach the playlist|ssl|tls|certificate|secure connection|err_connection|timed out|timeout|aborted|not allowed|blocked by cors|access-control/.test(
+      msg
+    );
+  }
+
+  /** HTTPS-first may get HTML/HTTP errors from an HTTP-only panel — still offer cleartext retry. */
+  function shouldOfferHttpFallback(err) {
+    if (isSignInTransportError(err)) return true;
+    const msg = String((err && err.message) || err || '');
+    if (/unexpected response from provider/i.test(msg)) return true;
+    if (/^HTTP [1-5]\d\d$/i.test(msg.trim())) {
+      if (/HTTP 466/i.test(msg)) return false;
+      return true;
+    }
+    return false;
+  }
+
+  async function signInWith(server, user, pass) {
+    setLoginError('');
+    hideCleartextGate();
+
+    const raw = String(server || '').trim();
+    const explicitHttp = /^http:\/\//i.test(raw);
+    const touchHttpsPref = preferHttpsLogin();
+    let normalized = CinemaXtream.normalizeServer(raw, {
+      preferHttps: touchHttpsPref && !explicitHttp,
+    });
+
+    if (touchHttpsPref && CinemaXtream.isCleartextServer(normalized)) {
+      const ok = await askCleartextContinue(
+        'This server uses HTTP. Credentials will be sent without encryption.'
+      );
+      if (!ok) {
+        setLoginError('Sign-in cancelled. Prefer HTTPS, or tap Continue to allow HTTP.');
+        return false;
+      }
+    }
+
     const btn = document.getElementById('login-submit');
     btn.disabled = true;
     btn.textContent = 'Signing in…';
     beginBusy('Signing in…');
     try {
-      household = await CinemaXtream.authenticate(normalized, user, pass);
+      try {
+        household = await CinemaXtream.authenticate(normalized, user, pass);
+      } catch (err) {
+        const canFallbackHttp =
+          touchHttpsPref &&
+          !explicitHttp &&
+          !CinemaXtream.isCleartextServer(normalized) &&
+          shouldOfferHttpFallback(err);
+        if (!canFallbackHttp) throw err;
+
+        endBusy();
+        btn.disabled = false;
+        btn.textContent = 'Continue';
+        const ok = await askCleartextContinue(
+          'Could not reach the server over HTTPS. Retry over HTTP? Credentials will be sent without encryption.'
+        );
+        if (!ok) {
+          setLoginError(err.message || 'Could not sign in. Check server URL and credentials.');
+          document.getElementById('login-submit').focus();
+          return false;
+        }
+        normalized = toHttpServerUrl(normalized);
+        btn.disabled = true;
+        btn.textContent = 'Signing in…';
+        beginBusy('Signing in…');
+        household = await CinemaXtream.authenticate(normalized, user, pass);
+      }
       if (window.CinemaPairLogin && CinemaPairLogin.rememberServer) {
         CinemaPairLogin.rememberServer(server);
       }
@@ -172,6 +319,23 @@
     el.textContent = msg;
   }
 
+  function setPlaylistAuthFieldsVisible(visible) {
+    const userLabel = document.getElementById('modal-user-label');
+    const passLabel = document.getElementById('modal-pass-label');
+    if (userLabel) userLabel.hidden = !visible;
+    if (passLabel) passLabel.hidden = !visible;
+  }
+
+  function clearPlaylistAuthFields() {
+    const userInput = document.getElementById('modal-user');
+    const passInput = document.getElementById('modal-pass');
+    if (userInput) userInput.value = '';
+    if (passInput) {
+      passInput.value = '';
+      passInput.placeholder = '';
+    }
+  }
+
   function openModal(title, defaultValue, mode, profileId) {
     modalMode = mode || 'add';
     modalProfileId = profileId || null;
@@ -187,6 +351,8 @@
     document.getElementById('modal-error').hidden = true;
     if (urlLabel) urlLabel.hidden = true;
     if (urlInput) urlInput.value = '';
+    setPlaylistAuthFieldsVisible(false);
+    clearPlaylistAuthFields();
     const canDelete =
       modalMode === 'rename' && CinemaProfiles.load().profiles.length > 1;
     deleteBtn.hidden = !canDelete;
@@ -206,6 +372,8 @@
     const deleteBtn = document.getElementById('modal-delete');
     const urlLabel = document.getElementById('modal-url-label');
     const urlInput = document.getElementById('modal-url');
+    const userInput = document.getElementById('modal-user');
+    const passInput = document.getElementById('modal-pass');
     document.getElementById('modal-title').textContent =
       modalMode === 'playlist-edit' ? 'Edit Playlist' : 'Add Playlist';
     document.getElementById('modal-input').value = options.name || '';
@@ -213,6 +381,15 @@
     document.getElementById('modal-error').hidden = true;
     if (urlLabel) urlLabel.hidden = false;
     if (urlInput) urlInput.value = options.url || '';
+    setPlaylistAuthFieldsVisible(true);
+    if (userInput) userInput.value = options.username || '';
+    if (passInput) {
+      passInput.value = '';
+      passInput.placeholder =
+        modalMode === 'playlist-edit' && options.hasPassword
+          ? 'Leave blank to keep saved password'
+          : '';
+    }
     deleteBtn.hidden = modalMode !== 'playlist-edit';
     modal.hidden = false;
     setTimeout(function () {
@@ -230,6 +407,8 @@
     document.getElementById('modal-delete').hidden = true;
     const urlLabel = document.getElementById('modal-url-label');
     if (urlLabel) urlLabel.hidden = true;
+    setPlaylistAuthFieldsVisible(false);
+    clearPlaylistAuthFields();
     document.getElementById('modal').hidden = true;
     if (typeof after === 'function') after();
     return wasPlaylist;
@@ -246,84 +425,31 @@
   }
 
   function openSearch() {
-    const modal = document.getElementById('search-modal');
-    modal.hidden = false;
-    const input = document.getElementById('search-input');
-    input.value = '';
-    document.getElementById('search-results').innerHTML = '';
-    setTimeout(function () {
-      input.focus();
-    }, 0);
+    if (window.CinemaSearch) CinemaSearch.open();
   }
 
   function closeSearch() {
-    document.getElementById('search-modal').hidden = true;
+    if (window.CinemaSearch) CinemaSearch.close();
   }
 
-  function kindLabel(s) {
-    if (s.kind === 'live') return 'Live TV';
-    if (s.kind === 'series') return 'Series';
-    return 'Movie';
-  }
-
-  function runSearch(query) {
-    const q = String(query || '').trim().toLowerCase();
-    const box = document.getElementById('search-results');
-    if (!q || q.length < 2) {
-      box.innerHTML = '<p class="muted">Type at least 2 characters</p>';
-      return;
-    }
-    const catalogs = CinemaHome.getCatalogs ? CinemaHome.getCatalogs() : {};
-    const pools = []
-      .concat((catalogs.vod && catalogs.vod.streams) || [])
-      .concat((catalogs.series && catalogs.series.streams) || [])
-      .concat((catalogs.live && catalogs.live.streams) || []);
-    const hits = [];
-    pools.forEach(function (s) {
-      if (CinemaLibrary.isHidden(s)) return;
-      if ((s.name || '').toLowerCase().indexOf(q) === -1) return;
-      hits.push(s);
-    });
-    if (!hits.length) {
-      box.innerHTML = '<p class="muted">No matches</p>';
-      return;
-    }
-    box.innerHTML = hits
-      .slice(0, 80)
-      .map(function (s) {
-        const art = s.poster || s.logo || '';
-        return (
-          '<button type="button" class="search-hit focusable" data-kind="' +
-          (s.kind || 'vod') +
-          '" data-id="' +
-          s.id +
-          '">' +
-          (art ? '<img src="' + art.replace(/"/g, '') + '" alt="" />' : '<img alt="" />') +
-          '<span class="meta"><span class="name">' +
-          escapeHtml(s.name) +
-          '</span><span class="kind">' +
-          kindLabel(s) +
-          ' · ' +
-          escapeHtml(s.categoryName || '') +
-          '</span></span></button>'
-        );
-      })
-      .join('');
-    box.querySelectorAll('.search-hit').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const kind = btn.getAttribute('data-kind');
-        const id = btn.getAttribute('data-id');
-        const cat =
-          kind === 'live'
-            ? catalogs.live
-            : kind === 'series'
-              ? catalogs.series
-              : catalogs.vod;
-        const stream = cat && cat.byId[id];
-        if (!stream) return;
+  function bindSearch() {
+    if (!window.CinemaSearch) return;
+    CinemaSearch.bind({
+      getCatalogs: function () {
+        return CinemaHome.getCatalogs ? CinemaHome.getCatalogs() : {};
+      },
+      onClose: function () {
+        const btn = document.getElementById('search-btn');
+        if (btn && currentScreen === 'home') btn.focus({ preventScroll: true });
+      },
+      onSelect: function (stream) {
         closeSearch();
         if (stream.kind === 'series') {
           openSeries(stream);
+          return;
+        }
+        if (stream.kind === 'vod') {
+          openTitle(stream);
           return;
         }
         showScreen('player');
@@ -331,7 +457,7 @@
           showScreen('home');
           CinemaHome.afterWatch();
         });
-      });
+      },
     });
   }
 
@@ -415,18 +541,41 @@
     CinemaHome.hide();
     CinemaPlayer.stop();
     CinemaProfiles.clearActive();
+    if (window.CinemaTheme) CinemaTheme.bumpGeneration();
     managingProfiles = false;
     showScreen('profiles');
     renderProfiles();
   }
 
-  function openSettings() {
+  function openSettings(opts) {
+    settingsFromLogin = !!(opts && opts.fromLogin);
+    if (settingsFromLogin) playlistLoginFlow = true;
     showScreen('settings');
     CinemaSettings.show({
       catalogs: CinemaHome.getCatalogs(),
+      section: opts && opts.section,
+      view: opts && opts.view,
+      reason: opts && opts.reason,
+      playlistsOnly: settingsFromLogin,
       onClose: function () {
+        if (window.CinemaTheme) CinemaTheme.endAppearance(false);
+        if (settingsFromLogin) {
+          settingsFromLogin = false;
+          playlistLoginFlow = false;
+          if (window.CinemaPlaylists && CinemaPlaylists.hasEnabled && CinemaPlaylists.hasEnabled()) {
+            enterAppAfterPlaylist();
+            return;
+          }
+          showScreen('login');
+          fillLoginFromStorage();
+          const btn = document.getElementById('login-playlists');
+          if (btn) btn.focus();
+          else document.getElementById('login-server').focus();
+          return;
+        }
         showScreen('home');
         CinemaHome.refreshFromSettings();
+        if (window.CinemaSearch) CinemaSearch.catalogsUpdated();
         if (CinemaHome.reloadLiveCatalog) {
           CinemaHome.reloadLiveCatalog({ force: false }).catch(function () {});
         }
@@ -435,6 +584,17 @@
         /* live refresh when returning */
       },
       onPlaylistsChanged: function () {
+        if (
+          settingsFromLogin &&
+          window.CinemaPlaylists &&
+          CinemaPlaylists.hasEnabled &&
+          CinemaPlaylists.hasEnabled()
+        ) {
+          settingsFromLogin = false;
+          playlistLoginFlow = false;
+          enterAppAfterPlaylist();
+          return;
+        }
         if (CinemaHome.reloadLiveCatalog) {
           return CinemaHome.reloadLiveCatalog({ force: true });
         }
@@ -509,10 +669,15 @@
     el.textContent = msg;
   }
 
+  const TITLE_PLUS_SVG =
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
+  const TITLE_CHECK_SVG =
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>';
+
   function syncTitleFav(stream) {
     const on = CinemaLibrary.isFavorite(stream);
     const btn = document.getElementById('title-fav');
-    btn.textContent = on ? '✓' : '+';
+    btn.innerHTML = on ? TITLE_CHECK_SVG : TITLE_PLUS_SVG;
     btn.setAttribute('aria-label', on ? 'Remove from My List' : 'Add to My List');
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
@@ -521,8 +686,65 @@
     return String(name || 'Title')
       .replace(/^#\d+\s+/i, '')
       .replace(/\[[^\]]*\]/g, '')
+      .replace(/\((?:19|20)\d{2}\)/g, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
+  }
+
+  const WATCHED_AT = 0.95;
+
+  function historyFor(stream) {
+    const profile = CinemaProfiles.getActive();
+    const list = (profile && profile.history) || [];
+    const isSeries = stream.kind === 'series' || (stream.kind === 'episode' && stream.seriesId);
+    const seriesId = String(stream.kind === 'series' ? stream.id : stream.seriesId);
+    return (
+      list.filter(function (h) {
+        if (isSeries) return h.kind === 'episode' && String(h.seriesId) === seriesId;
+        return (h.kind || 'vod') === (stream.kind || 'vod') && String(h.streamId) === String(stream.id);
+      })[0] || null
+    );
+  }
+
+  // The episode to continue with: last watched, or the one after it if finished.
+  function resumeEpisode(stream) {
+    if (!episodeState || !stream) return null;
+    const entry = historyFor(stream);
+    if (!entry) return null;
+    const episodes = episodeState.info.episodes || [];
+    for (let i = 0; i < episodes.length; i++) {
+      if (String(episodes[i].id) !== String(entry.streamId)) continue;
+      if (entry.progress >= WATCHED_AT) return episodes[i + 1] || null;
+      return episodes[i];
+    }
+    return null;
+  }
+
+  function syncTitlePlay(stream) {
+    let label = 'Play';
+    const entry = historyFor(stream);
+    if (stream.kind === 'series' || (stream.kind === 'episode' && stream.seriesId)) {
+      const ep = resumeEpisode(stream);
+      if (ep) label = 'Resume S' + ep.season + ':E' + ep.episode;
+    } else if (entry && entry.progress > 0.02 && entry.progress < WATCHED_AT) {
+      label = 'Resume';
+    }
+    document.getElementById('title-play-label').textContent = label;
+    document.getElementById('title-remove').hidden = !entry;
+  }
+
+  function removeTitleFromContinue() {
+    if (!titleStream) return;
+    let entry = historyFor(titleStream);
+    while (entry) {
+      CinemaLibrary.removeFromContinue({ kind: entry.kind || 'vod', id: entry.streamId });
+      const next = historyFor(titleStream);
+      if (next && next.streamId === entry.streamId) break;
+      entry = next;
+    }
+    delete titleStream.progress;
+    syncTitlePlay(titleStream);
+    document.getElementById('title-play').focus({ preventScroll: true });
   }
 
   function paintTitle(stream, detail) {
@@ -534,15 +756,24 @@
       (detail && detail.name) || stream.name
     );
     const backdrop =
-      (detail && (detail.backdrop || detail.poster)) || stream.poster || stream.logo || '';
-    const bg = document.getElementById('title-backdrop');
-    if (backdrop) {
-      bg.hidden = false;
-      bg.src = backdrop;
+      (detail && (detail.backdrop || detail.poster)) || stream.backdrop || stream.poster || stream.logo || '';
+    if (window.CinemaArtFit) {
+      CinemaArtFit.setArt({
+        img: document.getElementById('title-backdrop'),
+        fill: document.getElementById('title-backdrop-fill'),
+        host: document.getElementById('screen-title'),
+        url: backdrop,
+      });
     } else {
-      bg.hidden = true;
-      bg.src =
-        'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      const bg = document.getElementById('title-backdrop');
+      if (backdrop) {
+        bg.hidden = false;
+        bg.src = backdrop;
+      } else {
+        bg.hidden = true;
+        bg.src =
+          'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      }
     }
 
     const meta = [];
@@ -574,7 +805,7 @@
     const plot = meaningful((detail && detail.plot) || stream.plot);
     document.getElementById('title-plot').textContent =
       plot || (stream.kind === 'series' ? 'TV series' : 'On demand');
-    document.getElementById('title-play-label').textContent = 'Play';
+    syncTitlePlay(stream);
     syncTitleFav(stream);
 
     const facts = [];
@@ -687,6 +918,8 @@
             return Number(a) - Number(b);
           })[0] || '1',
         };
+        const resume = resumeEpisode(showStream);
+        if (resume) episodeState.season = String(resume.season);
         paintTitle(stream, titleDetail);
         renderEpisodePicker();
         setTitleStatus('');
@@ -723,8 +956,13 @@
   function playFromTitle() {
     const stream = titleStream;
     if (!stream) return;
-    if (stream.kind === 'series') {
+    if (stream.kind === 'series' || (stream.kind === 'episode' && stream.seriesId)) {
       if (episodeState && episodeState.info) {
+        const resume = resumeEpisode(stream);
+        if (resume) {
+          playEpisodeById(resume.id);
+          return;
+        }
         const seasonEps = (episodeState.info.seasons || {})[episodeState.season] || [];
         const first = seasonEps[0] || (episodeState.info.episodes || [])[0];
         if (first) {
@@ -828,7 +1066,7 @@
           num +
           '</span>' +
           '<span class="title-ep-thumb-wrap">' +
-          '<img class="title-ep-thumb" alt="" src="' +
+          '<img class="title-ep-thumb" alt="" referrerpolicy="no-referrer" src="' +
           thumbSrc +
           '" />' +
           '</span>' +
@@ -854,7 +1092,7 @@
           row.classList.remove('is-active');
         });
         btn.classList.add('is-active');
-        btn.scrollIntoView({ block: 'nearest' });
+        if (!isTouchLayout()) btn.scrollIntoView({ block: 'nearest' });
       });
     });
 
@@ -933,8 +1171,8 @@
       onSwitchProfile: function () {
         showProfiles();
       },
-      onOpenSettings: function () {
-        openSettings();
+      onOpenSettings: function (settingsOpts) {
+        openSettings(settingsOpts || {});
       },
       onOpenSeries: function (stream) {
         episodesReturnTitle = null;
@@ -947,10 +1185,12 @@
         openTitle(stream);
       },
     });
+    if (window.CinemaSearch) CinemaSearch.warmup();
   }
 
   function selectProfile(profileId) {
     CinemaProfiles.setActive(profileId);
+    if (window.CinemaTheme) CinemaTheme.bumpGeneration();
     beginBusy('Loading your library…', true);
     showScreen('home');
     if (CinemaHome.showLoadingShell) {
@@ -970,8 +1210,12 @@
     const splash = document.getElementById('screen-splash');
     if (!splash) return function () { return Promise.resolve(); };
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const touch = isTouchLayout();
+    if (touch) splash.classList.add('is-static');
+    else splash.classList.remove('is-static');
     const started = Date.now();
-    const hold = reduce ? 700 : 3300;
+    // Touch: short static logo. TV: liquid fill needs time to play.
+    const hold = touch ? (reduce ? 200 : 400) : reduce ? 700 : 3300;
     let skip = false;
 
     function onKey(e) {
@@ -989,13 +1233,18 @@
       const wait = skip ? 0 : Math.max(0, hold - (Date.now() - started));
       return new Promise(function (resolve) {
         setTimeout(function () {
-          if (skip || reduce) splash.classList.add('is-quick');
+          if (skip || reduce || touch) splash.classList.add('is-quick');
           splash.classList.add('is-done');
           setTimeout(function () {
             splash.classList.remove('active');
             splash.setAttribute('hidden', '');
+            // Reveal the busy overlay if catalog load is still in flight.
+            if (busyDepth > 0) {
+              const msg = document.getElementById('app-busy-msg');
+              setBusyVisible(true, (msg && msg.textContent) || 'Loading…');
+            }
             resolve();
-          }, skip || reduce ? 180 : 620);
+          }, skip || reduce || touch ? 180 : 620);
         }, wait);
       });
     };
@@ -1003,9 +1252,10 @@
 
   async function bootstrap() {
     document.documentElement.classList.add('js');
+    // Layout axis must be set before the splash so touch gets the static logo.
+    if (window.CinemaPlatform && CinemaPlatform.init) CinemaPlatform.init();
     const releaseSplash = armSplash();
     try {
-    if (window.CinemaPlatform && CinemaPlatform.init) CinemaPlatform.init();
     CinemaKeys.registerKeys();
     if (CinemaXtream.hydrateHousehold) {
       household = await CinemaXtream.hydrateHousehold();
@@ -1017,6 +1267,7 @@
     document.getElementById('episodes-close').addEventListener('click', closeEpisodes);
     document.getElementById('title-back').addEventListener('click', closeTitle);
     document.getElementById('title-play').addEventListener('click', playFromTitle);
+    document.getElementById('title-remove').addEventListener('click', removeTitleFromContinue);
     document.getElementById('title-fav').addEventListener('click', function () {
       if (!titleStream) return;
       CinemaLibrary.toggleFavorite(titleStream);
@@ -1063,14 +1314,33 @@
     await signInWith(server, user, pass);
   });
 
+  function enterAppAfterPlaylist() {
+    playlistLoginFlow = false;
+    settingsFromLogin = false;
+    if (window.CinemaPairLogin && CinemaPairLogin.stop) CinemaPairLogin.stop();
+    CinemaProfiles.load();
+    setLoginError('');
+    const active = CinemaProfiles.getActive();
+    if (active) {
+      selectProfile(active.id);
+      return;
+    }
+    showProfiles();
+  }
+
   document.getElementById('login-playlists').addEventListener('click', function () {
+    if (cleartextGateResolver) resolveCleartextGate(false);
     if (window.CinemaPairLogin && CinemaPairLogin.stop) CinemaPairLogin.stop();
     if (window.CinemaPlaylists && CinemaPlaylists.ensureDefaults) {
       CinemaPlaylists.ensureDefaults();
     }
-    CinemaProfiles.load();
     setLoginError('');
-    showProfiles();
+    openSettings({
+      section: 'playlists',
+      view: 'detail',
+      fromLogin: true,
+      reason: 'Turn on a playlist or add an M3U to continue without an Xtream server',
+    });
   });
 
   document.getElementById('profile-add').addEventListener('click', function () {
@@ -1084,6 +1354,7 @@
   document.getElementById('logout-household').addEventListener('click', function () {
     CinemaXtream.clearHousehold();
     CinemaProfiles.clearActive();
+    if (window.CinemaTheme) CinemaTheme.bumpGeneration();
     household = null;
     managingProfiles = false;
     if (window.CinemaPlaylists && CinemaPlaylists.hasEnabled && CinemaPlaylists.hasEnabled()) {
@@ -1100,11 +1371,11 @@
     if (!wasPlaylist) focusAfterProfileModal();
   });
 
-  document.getElementById('modal-delete').addEventListener('click', function () {
+  document.getElementById('modal-delete').addEventListener('click', async function () {
     const errEl = document.getElementById('modal-error');
     if (modalMode === 'playlist-edit' && modalPlaylistId) {
       try {
-        CinemaPlaylists.remove(modalPlaylistId);
+        await CinemaPlaylists.remove(modalPlaylistId);
         closeModal();
         if (window.CinemaSettings && CinemaSettings.refreshPlaylists) {
           CinemaSettings.refreshPlaylists();
@@ -1133,34 +1404,53 @@
     const name = document.getElementById('modal-input').value;
     const errEl = document.getElementById('modal-error');
     const urlInput = document.getElementById('modal-url');
+    const userInput = document.getElementById('modal-user');
+    const passInput = document.getElementById('modal-pass');
     try {
       if (modalMode === 'playlist-add' || modalMode === 'playlist-edit') {
         const url = urlInput ? urlInput.value : '';
+        const username = userInput ? userInput.value : '';
+        const password = passInput ? passInput.value : '';
         let playlist;
         if (modalMode === 'playlist-edit' && modalPlaylistId) {
           const prev = CinemaPlaylists.getById(modalPlaylistId);
-          playlist = CinemaPlaylists.update(modalPlaylistId, { name: name, url: url });
+          const fields = { name: name, url: url, username: username };
+          if (password) fields.password = password;
+          playlist = await CinemaPlaylists.update(modalPlaylistId, fields);
           const urlChanged = !prev || String(prev.url) !== String(playlist.url);
-          beginBusy(urlChanged ? 'Refreshing playlist…' : 'Saving…');
+          const userChanged = !prev || String(prev.username || '') !== String(playlist.username || '');
+          const authChanged = userChanged || !!password;
+          beginBusy(urlChanged || authChanged ? 'Refreshing playlist…' : 'Saving…');
           try {
-            if (urlChanged || !playlist.fetchedAt) {
+            if (urlChanged || authChanged || !playlist.fetchedAt) {
               await CinemaPlaylists.refreshPlaylist(playlist.id);
             }
           } finally {
             endBusy();
           }
         } else {
-          playlist = CinemaPlaylists.add(name, url);
+          playlist = await CinemaPlaylists.add(name, url, {
+            username: username,
+            password: password,
+          });
           beginBusy('Loading playlist…');
           try {
+            CinemaPlaylists.setEnabled(playlist.id, true);
             await CinemaPlaylists.refreshPlaylist(playlist.id);
           } finally {
             endBusy();
           }
         }
+        const fromLogin = playlistLoginFlow;
+        // Prevent cancel onClose from clearing the login-flow flag before we enter.
+        modalAfterClose = null;
+        playlistLoginFlow = false;
         closeModal();
         if (window.CinemaSettings && CinemaSettings.refreshPlaylists) {
           CinemaSettings.refreshPlaylists();
+        }
+        if (fromLogin) {
+          enterAppAfterPlaylist();
         }
         return;
       }
@@ -1177,11 +1467,21 @@
     }
   });
 
+  const cleartextContinue = document.getElementById('login-cleartext-continue');
+  const cleartextCancel = document.getElementById('login-cleartext-cancel');
+  if (cleartextContinue) {
+    cleartextContinue.addEventListener('click', function () {
+      resolveCleartextGate(true);
+    });
+  }
+  if (cleartextCancel) {
+    cleartextCancel.addEventListener('click', function () {
+      resolveCleartextGate(false);
+    });
+  }
+
+  bindSearch();
   document.getElementById('search-btn').addEventListener('click', openSearch);
-  document.getElementById('search-close').addEventListener('click', closeSearch);
-  document.getElementById('search-input').addEventListener('input', function (e) {
-    runSearch(e.target.value);
-  });
 
   document.addEventListener('keydown', function (e) {
     const action = CinemaKeys.actionFromEvent(e);
@@ -1194,22 +1494,17 @@
     }
 
     if (!document.getElementById('search-modal').hidden) {
-      if (action === 'BACK') {
+      if (window.CinemaSearch && CinemaSearch.handleKey(action)) {
         e.preventDefault();
-        closeSearch();
         return;
       }
-      if (action === 'ENTER') {
-        const active = document.activeElement;
-        if (active && active.classList.contains('search-hit')) {
-          e.preventDefault();
-          active.click();
-        }
-      }
-      if (action === 'DOWN' || action === 'UP') {
+      const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+      if (action === 'DOWN' || action === 'UP' || (!typing && (action === 'LEFT' || action === 'RIGHT'))) {
         e.preventDefault();
-        focusMoveAmong(
-          document.querySelectorAll('#search-modal .focusable, #search-results .focusable'),
+        focusSpatial(
+          window.CinemaSearch && CinemaSearch.focusables
+            ? CinemaSearch.focusables()
+            : document.querySelectorAll('#search-input, #search-close, #search-results .focusable'),
           action
         );
       }
@@ -1238,7 +1533,11 @@
         }
         if (
           active &&
-          (active.id === 'modal-ok' || active.id === 'modal-input' || active.id === 'modal-url')
+          (active.id === 'modal-ok' ||
+            active.id === 'modal-input' ||
+            active.id === 'modal-url' ||
+            active.id === 'modal-user' ||
+            active.id === 'modal-pass')
         ) {
           e.preventDefault();
           document.getElementById('modal-ok').click();
@@ -1305,7 +1604,7 @@
       }
       if (action === 'LEFT' || action === 'RIGHT' || action === 'UP' || action === 'DOWN') {
         e.preventDefault();
-        focusMoveAmong(document.querySelectorAll('#screen-title .focusable'), action);
+        focusSpatial(document.querySelectorAll('#screen-title .focusable'), action);
       }
       return;
     }
@@ -1345,6 +1644,8 @@
           setManagingProfiles(false);
           return;
         }
+        // Root screen: Back must be able to leave the app on a TV.
+        if (window.CinemaPlatform && CinemaPlatform.exitOrBack) CinemaPlatform.exitOrBack();
         return;
       }
       if (action === 'ENTER') {
@@ -1356,7 +1657,7 @@
       }
       if (action === 'LEFT' || action === 'RIGHT' || action === 'UP' || action === 'DOWN') {
         e.preventDefault();
-        focusMoveAmong(
+        focusSpatial(
           document.querySelectorAll('#screen-profiles .focusable:not([hidden])'),
           action
         );
@@ -1365,6 +1666,50 @@
     }
 
   });
+
+  // Move to the nearest control in the pressed direction, as a TV user expects.
+  function focusSpatial(nodeList, action) {
+    const items = Array.prototype.slice.call(nodeList).filter(function (el) {
+      return !el.disabled && el.getClientRects().length > 0;
+    });
+    if (!items.length) return;
+    const active = document.activeElement;
+    if (items.indexOf(active) < 0) {
+      items[0].focus();
+      return;
+    }
+    const from = active.getBoundingClientRect();
+    const vertical = action === 'UP' || action === 'DOWN';
+    const sign = action === 'UP' || action === 'LEFT' ? -1 : 1;
+    let best = null;
+    let bestScore = Infinity;
+    items.forEach(function (el) {
+      if (el === active) return;
+      const r = el.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - (from.left + from.width / 2);
+      const dy = r.top + r.height / 2 - (from.top + from.height / 2);
+      // The target must start beyond this control's edge in that direction.
+      const clear = vertical
+        ? sign > 0 ? r.top >= from.bottom - 4 : r.bottom <= from.top + 4
+        : sign > 0 ? r.left >= from.right - 4 : r.right <= from.left + 4;
+      if (!clear) return;
+      const sideGap = vertical
+        ? Math.max(0, r.left - from.right, from.left - r.right)
+        : Math.max(0, r.top - from.bottom, from.top - r.bottom);
+      if (!vertical && sideGap > 0) return;
+      const main = Math.abs(vertical ? dy : dx);
+      const cross = Math.abs(vertical ? dx : dy);
+      const score = main * 4 + sideGap * 2 + cross * 0.5;
+      if (score < bestScore) {
+        bestScore = score;
+        best = el;
+      }
+    });
+    if (best) {
+      best.focus();
+      if (best.scrollIntoView) best.scrollIntoView({ block: 'nearest' });
+    }
+  }
 
   function focusMoveAmong(nodeList, action) {
     const items = Array.prototype.slice.call(nodeList);

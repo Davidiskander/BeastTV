@@ -38,13 +38,28 @@ In Xcode, choose a scheme destination:
 
 Bundle ID: `com.beasttv.cinema`.
 
+## Signing (required for a physical iPhone / Mac destination)
+
+Simulator builds do **not** need a team. Device / “My Mac (Designed for iPad)” builds fail with:
+
+`Signing for "App" requires a development team`
+
+Fix once in Xcode:
+
+1. Open `ios/App/App.xcodeproj` (`npm run open:ios`).
+2. Select the **App** target → **Signing & Capabilities**.
+3. Enable **Automatically manage signing**.
+4. Set **Team** to your Apple ID. If the list is empty: **Xcode → Settings → Accounts → +** and sign in. A free Personal Team is enough for your own phone.
+5. Pick **David’s iPhone** (or a Simulator) as the run destination and press **Run**.
+
+On the phone the first time: trust the developer under **Settings → General → VPN & Device Management**.
 ## Networking
 
-`Info.plist` allows arbitrary HTTP loads (ATS) so Xtream / M3U hosts that are not HTTPS still work. Playback uses native HLS when possible, else vendored `vendor/hls.min.js`.
+`Info.plist` sets `NSAllowsArbitraryLoads` **on**. That is required because `CapacitorHttp` talks over native URLSession (ATS WebContent exceptions do not apply), and many Xtream hosts are cleartext `http://…:8080`. On touch login, scheme-less hosts prefer HTTPS first, then offer an explicit HTTP retry; typed `http://…` shows an inline warning before credentials are sent. Playback uses native HLS when possible, else vendored `vendor/hls.min.js`.
 
 ## Login
 
-Use the on-device Xtream form (and profiles). Phone QR pairing remains for **TV ↔ phone** over the LAN server (`npm run serve`); the Apple apps do not need the pair bridge for their own sign-in.
+Use the on-device Xtream form (and profiles), or Settings → Playlists with an optional username/password for authenticated M3U URLs. Phone QR pairing remains for **TV ↔ phone** over the LAN server (`npm run serve`); the Apple apps do not need the pair bridge for their own sign-in.
 
 ## Plugins
 
@@ -65,5 +80,6 @@ The only splash-related warning we care about is Capacitor’s auto-hide timeout
 ## Security notes
 
 - Xtream passwords on device use Keychain (`@aparajita/capacitor-secure-storage`).
-- ATS does not allow arbitrary cleartext app-wide; media/WebView exceptions remain for IPTV streams.
+- ATS allows arbitrary loads so native `CapacitorHttp` can reach HTTP IPTV APIs (WebContent-only exceptions are not enough).
+- `CapacitorHttp` is enabled so Xtream / M3U `fetch` uses native URLSession (avoids WKWebView CORS “Load failed”).
 - Prefer HTTPS server URLs; HTTP sign-in asks for confirmation.

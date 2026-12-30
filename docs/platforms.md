@@ -8,7 +8,7 @@ Shared UI lives at the repo root (`index.html`, `js/`, `css/`, `vendor/`). Thin 
 | LG webOS | `python3 webos/build.py` → `dist/BeastTV-webos.ipk` | Use `--hd` for 1280×720 non-4K sets |
 | Android / Google TV / Fire TV | See `android/README.md` | Leanback WebView shell over the same assets |
 | iPhone / iPad / Mac | `npm run build:apple` → `ios/` | Capacitor hybrid; Mac via Designed for iPad (see `apple/README.md`) |
-| Desktop / LAN | `node tools/dev-server.js` | Enables phone QR login over Wi‑Fi |
+| Desktop / LAN | `node tools/dev-server.js` | Phone QR login over Wi‑Fi; `/api/proxy` bypasses browser CORS for Xtream |
 
 ## Login
 

@@ -37,6 +37,13 @@ const MATRIX = [
     screens: ['login', 'home', 'settings', 'title', 'player', 'modal'],
   },
   {
+    name: 'phone-android',
+    layout: 'touch',
+    platform: 'android',
+    viewport: { width: 360, height: 800 },
+    screens: ['login', 'home', 'player'],
+  },
+  {
     name: 'tablet-ipad',
     layout: 'touch',
     platform: 'ipados',
@@ -79,10 +86,18 @@ async function prepare(page, profile, screen) {
   }
 }
 
-function smokeSelectors(screen) {
+function smokeSelectors(screen, profile) {
   if (screen === 'login') return ['#screen-login', '.login-card'];
-  if (screen === 'home') return ['#screen-home', '.top-bar', '.hero', '.row-shelf'];
-  if (screen === 'settings') return ['#screen-settings', '.settings-nav-item'];
+  if (screen === 'home') return ['#screen-home', '.top-bar', '.hero', '.row-track'];
+  if (screen === 'settings') {
+    const phoneHub =
+      profile &&
+      profile.layout === 'touch' &&
+      profile.viewport &&
+      profile.viewport.width < 901;
+    if (phoneHub) return ['#screen-settings', '#settings-hub', '.settings-hub-item'];
+    return ['#screen-settings', '.settings-nav-item'];
+  }
   if (screen === 'title') return ['#screen-title', '.title-ep-row'];
   if (screen === 'player') return ['#screen-player', '.player-panel'];
   if (screen === 'modal') return ['#modal .modal-card'];
@@ -112,7 +127,7 @@ for (const profile of MATRIX) {
           if (hs) hs.scrollTop = 0;
         });
 
-        for (const sel of smokeSelectors(screen)) {
+        for (const sel of smokeSelectors(screen, profile)) {
           await expect(page.locator(sel).first()).toBeVisible();
         }
 

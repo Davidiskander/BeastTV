@@ -91,16 +91,16 @@ async function seedHomeChrome(page) {
     }
     const host = document.getElementById('rows') || document.querySelector('.rows');
     if (!host) return;
-    let shelf = host.querySelector('.row-shelf');
-    if (!shelf) {
+    let track = host.querySelector('.row-track');
+    if (!track) {
       const row = document.createElement('section');
       row.className = 'row';
       row.innerHTML =
-        '<h3 class="row-title">Continue Watching</h3><div class="row-viewport"><div class="row-shelf"></div></div>';
+        '<h3 class="row-title">Continue Watching</h3><div class="row-viewport"><div class="row-track"></div></div>';
       host.appendChild(row);
-      shelf = row.querySelector('.row-shelf');
+      track = row.querySelector('.row-track');
     }
-    shelf.innerHTML = '';
+    track.innerHTML = '';
     for (let i = 0; i < 4; i++) {
       const card = document.createElement('button');
       card.type = 'button';
@@ -109,13 +109,58 @@ async function seedHomeChrome(page) {
         '<div class="card-shade"></div><span class="card-label">Fixture Card ' +
         (i + 1) +
         ' With A Long Label</span>';
-      shelf.appendChild(card);
+      track.appendChild(card);
     }
   });
 }
 
 async function seedSettings(page) {
   await activateScreen(page, 'screen-settings');
+  await page.evaluate(() => {
+    const layout = document.documentElement.getAttribute('data-layout');
+    const hub = document.getElementById('settings-hub');
+    const detail = document.getElementById('settings-detail');
+    const back = document.getElementById('settings-back');
+    const title = document.getElementById('settings-title');
+    const subtitle = document.getElementById('settings-subtitle');
+    if (layout === 'touch' && window.innerWidth < 901 && hub && detail) {
+      hub.hidden = false;
+      hub.removeAttribute('hidden');
+      hub.innerHTML =
+        '<button type="button" class="settings-hub-item focusable">' +
+        '<span class="settings-hub-item-copy">' +
+        '<span class="settings-hub-item-title">Playlists</span>' +
+        '<span class="settings-hub-item-meta">Add sources and turn channels on or off</span>' +
+        '</span><span class="settings-hub-item-chevron" aria-hidden="true">›</span></button>' +
+        '<button type="button" class="settings-hub-item focusable">' +
+        '<span class="settings-hub-item-copy">' +
+        '<span class="settings-hub-item-title">Content filters</span>' +
+        '<span class="settings-hub-item-meta">Movies, series, and live categories</span>' +
+        '</span><span class="settings-hub-item-chevron" aria-hidden="true">›</span></button>' +
+        '<button type="button" class="settings-hub-item focusable">' +
+        '<span class="settings-hub-item-copy">' +
+        '<span class="settings-hub-item-title">Hidden titles</span>' +
+        '<span class="settings-hub-item-meta">Restore titles you hid from Home</span>' +
+        '</span><span class="settings-hub-item-chevron" aria-hidden="true">›</span></button>';
+      detail.hidden = true;
+      detail.setAttribute('hidden', '');
+      if (back) {
+        back.hidden = true;
+        back.setAttribute('hidden', '');
+      }
+      if (title) title.textContent = 'Settings';
+      if (subtitle) subtitle.textContent = 'Manage playlists, filters, and hidden titles';
+    } else if (hub && detail) {
+      hub.hidden = true;
+      hub.setAttribute('hidden', '');
+      detail.hidden = false;
+      detail.removeAttribute('hidden');
+      if (back) {
+        back.hidden = true;
+        back.setAttribute('hidden', '');
+      }
+    }
+  });
 }
 
 async function seedTitleEpisodes(page) {
@@ -203,7 +248,7 @@ async function assertNoOverflow(page, selectors) {
     function inHScroll(el) {
       return !!(
         el.closest &&
-        el.closest('.row-shelf, .row-viewport, .shelf-grid, .settings-nav, .episodes-seasons, .top-nav')
+        el.closest('.row-shelf, .row-track, .row-viewport, .shelf-grid, .settings-nav, .episodes-seasons, .top-nav, .player-actions')
       );
     }
 

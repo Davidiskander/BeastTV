@@ -42,6 +42,17 @@
     return false;
   }
 
+  /** Non-simple headers are only safe when CapacitorHttp patches fetch (native URLSession). */
+  function capacitorHttpEnabled() {
+    try {
+      const cfg = global.CapacitorNativeConfig;
+      if (cfg && cfg.httpEnabled === true) return true;
+    } catch (e) {
+      /* ignore */
+    }
+    return false;
+  }
+
   let memoryHousehold = null;
 
   function stripPasswordForDisk(household) {
@@ -319,25 +330,61 @@
     return base + '/player_api.php?' + params.toString();
   }
 
-  async function fetchJson(url) {
-    const res = await fetch(url, {
-      method: 'GET',
-      cache: 'no-store',
-      headers: {
+  function fetchHeaders() {
+    // Custom Accept / User-Agent force a CORS preflight in WKWebView and Safari.
+    // Xtream hosts almost never answer OPTIONS, which surfaces as WebKit "Load failed".
+    // Only send those headers when CapacitorHttp is actually patching fetch.
+    if (capacitorNative() && capacitorHttpEnabled()) {
+      return {
         Accept: 'application/json,text/plain,*/*',
         'User-Agent': USER_AGENT,
-      },
-    });
+      };
+    }
+    return { Accept: '*/*' };
+  }
+
+  function friendlyNetworkError(err) {
+    const msg = String((err && err.message) || err || '');
+    if (/load failed|failed to fetch|networkerror|network request failed|the internet connection appears to be offline/i.test(msg)) {
+      return new Error(
+        'Could not reach the server. Check the URL and network, try http:// if HTTPS fails, and confirm the provider is online.'
+      );
+    }
+    return err instanceof Error ? err : new Error(msg || 'Request failed');
+  }
+
+  async function fetchJson(url) {
+    let res;
+    const requestUrl =
+      global.CinemaNet && typeof CinemaNet.requestUrl === 'function'
+        ? CinemaNet.requestUrl(url)
+        : url;
+    try {
+      res = await fetch(requestUrl, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: fetchHeaders(),
+      });
+    } catch (err) {
+      throw friendlyNetworkError(err);
+    }
     if (res.status === 466) {
       throw new Error('Provider blocked the request (HTTP 466).');
     }
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.json();
+    try {
+      return await res.json();
+    } catch (err) {
+      throw new Error('Unexpected response from provider.');
+    }
   }
 
   async function authenticate(server, username, password) {
+    // Preserve an explicit http(s) scheme from the caller (e.g. HTTP retry after HTTPS failure).
     const household = {
-      server: normalizeServer(server, { preferHttps: capacitorNative() }),
+      server: normalizeServer(server, {
+        preferHttps: capacitorNative() && !/^http:\/\//i.test(String(server || '').trim()),
+      }),
       username: String(username || '').trim(),
       password: String(password || ''),
     };
