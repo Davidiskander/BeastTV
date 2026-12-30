@@ -4,6 +4,10 @@
 *.pwd
 .tizen-certificate/
 .sign/
+author-signature.xml
+signature1.xml
+.manifest.tmp
+cert/
 node_modules/
 
 # Xtream credentials — never commit
