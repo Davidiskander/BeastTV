@@ -3,6 +3,8 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
+    "setup": "node tools/setup.js",
+    "doctor": "node tools/doctor.js",
     "test": "node --test test/*.test.js",
     "test:layout": "npx playwright test",
     "test:layout:update": "npx playwright test --update-snapshots",
