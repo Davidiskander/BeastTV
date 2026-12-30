@@ -132,5 +132,76 @@ describe('CinemaPlaylists', function () {
     );
     assert.match(already, /username=bob/);
     assert.doesNotMatch(already, /username=alice/);
+    const missingPass = CinemaPlaylists.applyAuthQueryParams(
+      'https://provider.example/get.php?username=bob&type=m3u',
+      'alice',
+      's3cret'
+    );
+    assert.match(missingPass, /username=bob/);
+    assert.match(missingPass, /password=s3cret/);
+    const userOnly = CinemaPlaylists.applyAuthQueryParams(
+      'https://provider.example/get.php?user=bob&type=m3u',
+      'alice',
+      's3cret'
+    );
+    assert.match(userOnly, /user=bob/);
+    assert.match(userOnly, /pass=s3cret/);
+  });
+
+  it('sends Authorization on same-origin proxied playlist fetches', async function () {
+    let seen = null;
+    const sandbox = createSandbox({
+      location: { protocol: 'http:', href: 'http://127.0.0.1:8765/' },
+      fetch: async function (url, init) {
+        seen = { url: String(url), headers: (init && init.headers) || {} };
+        return {
+          ok: true,
+          text: async function () {
+            return SAMPLE_M3U;
+          },
+        };
+      },
+    });
+    loadScript('net.js', sandbox);
+    loadScript('xtream.js', sandbox);
+    loadScript('playlists.js', sandbox);
+    await sandbox.CinemaPlaylists.fetchText('https://provider.example/get.php?username=alice&type=m3u', {
+      username: 'alice',
+      password: 's3cret',
+    });
+    assert.ok(seen);
+    assert.match(seen.url, /^\/api\/proxy\?url=/);
+    assert.match(decodeURIComponent(seen.url), /password=s3cret/);
+    assert.equal(seen.headers.Authorization, 'Basic ' + Buffer.from('alice:s3cret').toString('base64'));
+  });
+
+  it('keeps saved default playlist credentials in the live-only fallback', async function () {
+    const fetched = [];
+    const sandbox = createSandbox({
+      fetch: async function (url) {
+        fetched.push(String(url));
+        return {
+          ok: true,
+          text: async function () {
+            return SAMPLE_M3U;
+          },
+        };
+      },
+    });
+    loadScript('xtream.js', sandbox);
+    loadScript('playlists.js', sandbox);
+    sandbox.CinemaPlaylists.ensureDefaults();
+    await sandbox.CinemaPlaylists.update('pl_egypt', {
+      url: 'https://provider.example/egypt.m3u',
+      username: 'alice',
+      password: 's3cret',
+    });
+    await sandbox.CinemaPlaylists.loadBundledLiveCatalog({ force: true });
+    const egypt = fetched.find(function (url) {
+      return url.indexOf('provider.example/egypt.m3u') >= 0;
+    });
+    assert.ok(egypt);
+    assert.match(egypt, /username=alice/);
+    assert.match(egypt, /password=s3cret/);
   });
 });

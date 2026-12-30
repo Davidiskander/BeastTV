@@ -183,14 +183,26 @@
     return 'Basic ' + token;
   }
 
+  function firstQueryKey(params, names) {
+    for (let i = 0; i < names.length; i++) {
+      if (params.has(names[i])) return names[i];
+    }
+    return '';
+  }
+
   function applyAuthQueryParams(url, username, password) {
     const href = String(url || '');
     if (!username) return href;
     try {
       const u = new URL(href);
-      if (!u.searchParams.has('username') && !u.searchParams.has('user')) {
-        u.searchParams.set('username', username);
-        u.searchParams.set('password', password || '');
+      const params = u.searchParams;
+      const userKey = firstQueryKey(params, ['username', 'user']);
+      const passKey = firstQueryKey(params, ['password', 'pass', 'pwd']);
+      if (!userKey) {
+        params.set('username', username);
+        params.set(passKey || 'password', password || '');
+      } else if (!passKey || !String(params.get(passKey) || '')) {
+        params.set(passKey || (userKey === 'user' ? 'pass' : 'password'), password || '');
       }
       return u.toString();
     } catch (e) {
@@ -589,9 +601,21 @@
     }
   }
 
-  function playlistFetchHeaders(extra) {
+  function requestIsSameOrigin(requestUrl) {
+    try {
+      if (!global.location || !location.href) return false;
+      const req = new URL(String(requestUrl || ''), location.href);
+      const page = new URL(location.href);
+      return req.origin === page.origin;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function playlistFetchHeaders(extra, options) {
     // Avoid CORS preflight on Safari/WKWebView unless CapacitorHttp is actually patching fetch.
     const nativeHttp = capacitorNative() && capacitorHttpEnabled();
+    const allowAuth = nativeHttp || !!(options && options.sameOrigin);
     const headers = nativeHttp
       ? {
           Accept: 'audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain,*/*',
@@ -600,8 +624,8 @@
       : { Accept: '*/*' };
     if (extra) {
       Object.keys(extra).forEach(function (k) {
-        // Authorization forces a preflight; only send it when CapacitorHttp bypasses CORS.
-        if (k === 'Authorization' && !nativeHttp) return;
+        // Authorization forces a preflight on cross-origin browser/TV fetches.
+        if (k === 'Authorization' && !allowAuth) return;
         headers[k] = extra[k];
       });
     }
@@ -627,12 +651,16 @@
       target = applyAuthQueryParams(target, user, pass);
       extra.Authorization = basicAuthHeader(user, pass);
     }
+    const requestUrl =
+      global.CinemaNet && typeof CinemaNet.requestUrl === 'function'
+        ? CinemaNet.requestUrl(target)
+        : target;
     let res;
     try {
-      res = await fetch(target, {
+      res = await fetch(requestUrl, {
         method: 'GET',
         cache: 'no-store',
-        headers: playlistFetchHeaders(extra),
+        headers: playlistFetchHeaders(extra, { sameOrigin: requestIsSameOrigin(requestUrl) }),
       });
     } catch (err) {
       throw friendlyNetworkError(err);
@@ -852,14 +880,23 @@
     for (let i = 0; i < DEFAULTS.length; i++) {
       const d = DEFAULTS[i];
       const existing = byId[d.id];
-      const playlist = normalizePlaylist({
-        id: d.id,
-        name: (existing && existing.name) || d.name,
-        url: (existing && existing.url) || d.url,
-        username: (existing && existing.username) || '',
-        enabled: true,
-        counts: emptyCounts(),
-      });
+      const playlist = normalizePlaylist(
+        existing
+          ? Object.assign({}, existing, {
+              id: d.id,
+              name: existing.name || d.name,
+              url: existing.url || d.url,
+              enabled: true,
+              counts: emptyCounts(),
+            })
+          : {
+              id: d.id,
+              name: d.name,
+              url: d.url,
+              enabled: true,
+              counts: emptyCounts(),
+            }
+      );
       try {
         if (opts.onProgress) {
           opts.onProgress('Loading ' + playlist.name + '…');

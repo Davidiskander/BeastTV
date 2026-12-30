@@ -792,7 +792,7 @@
     const img = art
       ? '<img class="card-art" src="' +
         escapeAttr(art) +
-        '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />'
+        '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />'
       : '<div class="card-art"></div>';
     const rankHtml =
       style === 'ranked' && rank ? '<div class="card-rank">' + rank + '</div>' : '';
@@ -894,6 +894,7 @@
     if (img) {
       if (art) {
         img.hidden = false;
+        img.referrerPolicy = 'no-referrer';
         img.src = art;
       } else {
         img.hidden = true;
@@ -2172,6 +2173,7 @@
     if (!stream || stream.kind === 'live') return;
     CinemaLibrary.setItemHidden(stream, true);
     refreshFavUi();
+    notifySearch();
     if (featuredList.length) {
       featuredList = featuredList.filter(function (s) {
         return !CinemaLibrary.isHidden(s);

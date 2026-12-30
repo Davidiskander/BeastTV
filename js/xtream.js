@@ -355,8 +355,12 @@
 
   async function fetchJson(url) {
     let res;
+    const requestUrl =
+      global.CinemaNet && typeof CinemaNet.requestUrl === 'function'
+        ? CinemaNet.requestUrl(url)
+        : url;
     try {
-      res = await fetch(url, {
+      res = await fetch(requestUrl, {
         method: 'GET',
         cache: 'no-store',
         headers: fetchHeaders(),

@@ -86,6 +86,7 @@ function loadCore() {
   loadScript('player-utils.js', sandbox);
   loadScript('profiles.js', sandbox);
   loadScript('library.js', sandbox);
+  loadScript('net.js', sandbox);
   loadScript('xtream.js', sandbox);
   loadScript('collections.js', sandbox);
   loadScript('home.js', sandbox);

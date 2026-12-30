@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1920, height=1080, user-scalable=no" />
+  <meta name="referrer" content="no-referrer" />
   <script>
     /* Non-TV browsers: device viewport before CSS paints. TV packs keep 1920×1080. */
     (function () {
@@ -58,9 +59,9 @@
   </script>
   <title>Beast TV</title>
   <link rel="icon" href="assets/beast-tv-logo.png" />
-  <link rel="stylesheet" href="css/tokens.css?v=33" />
-  <link rel="stylesheet" href="css/app.css?v=33" />
-  <link rel="stylesheet" href="css/touch.css?v=33" />
+  <link rel="stylesheet" href="css/tokens.css?v=35" />
+  <link rel="stylesheet" href="css/app.css?v=35" />
+  <link rel="stylesheet" href="css/touch.css?v=35" />
 </head>
 <body>
   <div id="app">
@@ -223,8 +224,10 @@
       <div id="home-scroll" class="home-scroll">
       <div id="hero" class="hero">
         <img id="hero-backdrop-fill" class="hero-backdrop-fill" alt="" hidden
+          referrerpolicy="no-referrer"
           src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
         <img id="hero-backdrop" class="hero-backdrop" alt="" hidden
+          referrerpolicy="no-referrer"
           src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
         <video id="hero-preview" class="hero-video" muted playsinline></video>
         <div class="hero-side-gradient"></div>
@@ -323,8 +326,10 @@
     <!-- Movie / series info (series includes inline episodes) -->
     <section id="screen-title" class="screen" aria-label="About this title">
       <img id="title-backdrop-fill" class="title-backdrop-fill" alt="" hidden
+        referrerpolicy="no-referrer"
         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
       <img id="title-backdrop" class="title-backdrop" alt="" hidden
+        referrerpolicy="no-referrer"
         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
       <div class="title-shade"></div>
       <button id="title-back" type="button" class="btn ghost focusable title-back">Back</button>
@@ -488,7 +493,7 @@
 
   <div id="card-hover" class="card-hover" hidden>
     <div class="card-hover-art">
-      <img id="card-hover-img" alt=""
+      <img id="card-hover-img" alt="" referrerpolicy="no-referrer"
         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
       <div class="card-hover-shade"></div>
     </div>
@@ -578,23 +583,24 @@
   <script src="vendor/qrcode.js"></script>
   <script src="config.example.js"></script>
   <script src="config.local.js"></script>
-  <script src="js/config.js?v=33"></script>
-  <script src="js/secure-store.js?v=33"></script>
-  <script src="js/platform.js?v=33"></script>
-  <script src="js/keys.js?v=33"></script>
-  <script src="js/player-utils.js?v=33"></script>
-  <script src="js/art-fit.js?v=33"></script>
-  <script src="js/xtream.js?v=33"></script>
-  <script src="js/profiles.js?v=33"></script>
-  <script src="js/theme.js?v=33"></script>
-  <script src="js/library.js?v=33"></script>
-  <script src="js/playlists.js?v=33"></script>
-  <script src="js/pair-login.js?v=33"></script>
-  <script src="js/player.js?v=33"></script>
-  <script src="js/settings.js?v=33"></script>
-  <script src="js/collections.js?v=33"></script>
-  <script src="js/home.js?v=33"></script>
-  <script src="js/search.js?v=33"></script>
-  <script src="js/app.js?v=33"></script>
+  <script src="js/config.js?v=35"></script>
+  <script src="js/secure-store.js?v=35"></script>
+  <script src="js/platform.js?v=35"></script>
+  <script src="js/keys.js?v=35"></script>
+  <script src="js/player-utils.js?v=35"></script>
+  <script src="js/art-fit.js?v=35"></script>
+  <script src="js/net.js?v=35"></script>
+  <script src="js/xtream.js?v=35"></script>
+  <script src="js/profiles.js?v=35"></script>
+  <script src="js/theme.js?v=35"></script>
+  <script src="js/library.js?v=35"></script>
+  <script src="js/playlists.js?v=35"></script>
+  <script src="js/pair-login.js?v=35"></script>
+  <script src="js/player.js?v=35"></script>
+  <script src="js/settings.js?v=35"></script>
+  <script src="js/collections.js?v=35"></script>
+  <script src="js/home.js?v=35"></script>
+  <script src="js/search.js?v=35"></script>
+  <script src="js/app.js?v=35"></script>
 </body>
 </html>

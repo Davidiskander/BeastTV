@@ -3,7 +3,7 @@
   const TOP_PICKS = 24;
   const RECENT_LIMIT = 8;
   const DEBOUNCE_MS = 60;
-  const INDEX_VERSION = 1;
+  const INDEX_VERSION = 2;
 
   const QUALITY_RE =
     /\b(4k|uhd|fhd|hd|sd|hdr|hevc|h265|h264|x264|x265|bluray|webrip|web-dl|dvdrip|cam|hdcam)\b/g;
@@ -164,6 +164,19 @@
     return catalog.streams || [];
   }
 
+  function hiddenStamp() {
+    if (!global.CinemaLibrary) return '';
+    const items =
+      typeof CinemaLibrary.hiddenItems === 'function' ? CinemaLibrary.hiddenItems().slice() : [];
+    const cats =
+      typeof CinemaLibrary.hiddenCategories === 'function'
+        ? CinemaLibrary.hiddenCategories().slice()
+        : [];
+    items.sort();
+    cats.sort();
+    return items.join(',') + '/' + cats.join(',');
+  }
+
   function catalogFingerprint(catalogs) {
     const cats = catalogs || {};
     const profile =
@@ -182,6 +195,8 @@
       INDEX_VERSION +
       ':' +
       (profile && profile.id ? profile.id : '') +
+      ':' +
+      hiddenStamp() +
       ':' +
       part(cats.vod, 'vod') +
       ':' +
@@ -444,7 +459,7 @@
       (art
         ? '<img src="' +
           escapeHtml(art) +
-          '" alt="" loading="lazy" decoding="async" />'
+          '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />'
         : '<img alt="" />') +
       '<span class="meta"><span class="name">' +
       highlightName(stream.name, query) +
@@ -533,10 +548,16 @@
     const kind = btn.getAttribute('data-kind');
     const id = btn.getAttribute('data-id');
     const catalogs = catalogsNow();
-    const cat =
+    let cat =
       kind === 'live' ? catalogs.live : kind === 'series' ? catalogs.series : catalogs.vod;
+    if (cat && global.CinemaLibrary && typeof CinemaLibrary.visibleCatalog === 'function') {
+      cat = CinemaLibrary.visibleCatalog(cat);
+    }
     const stream = cat && cat.byId && cat.byId[id];
     if (!stream) return;
+    if (global.CinemaLibrary && typeof CinemaLibrary.isHidden === 'function' && CinemaLibrary.isHidden(stream)) {
+      return;
+    }
     rememberRecent(lastQuery);
     bound.onSelect(stream);
   }
@@ -710,6 +731,7 @@
     fold: fold,
     coreName: coreName,
     tokenize: tokenize,
+    catalogFingerprint: catalogFingerprint,
     buildIndex: buildIndex,
     searchIndex: searchIndex,
     topPicks: topPicks,

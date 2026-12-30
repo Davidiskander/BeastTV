@@ -46,6 +46,8 @@ npm run serve
 
 Open `http://<your-lan-ip>:8765/` on a browser or smart TV. Pairing page: `/pair.html`.
 
+The LAN server proxies Xtream and playlist requests at `/api/proxy`, so browser login works even when the provider sends no CORS headers. Packaged TV and Apple apps still call the provider directly.
+
 ---
 
 ## Platforms

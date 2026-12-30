@@ -1066,7 +1066,7 @@
           num +
           '</span>' +
           '<span class="title-ep-thumb-wrap">' +
-          '<img class="title-ep-thumb" alt="" src="' +
+          '<img class="title-ep-thumb" alt="" referrerpolicy="no-referrer" src="' +
           thumbSrc +
           '" />' +
           '</span>' +

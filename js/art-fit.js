@@ -14,6 +14,8 @@
     const host = opts && opts.host;
     const url = String((opts && opts.url) || '').trim();
     if (!img) return;
+    img.referrerPolicy = 'no-referrer';
+    if (fill) fill.referrerPolicy = 'no-referrer';
 
     const gen = (img._artGen = (img._artGen || 0) + 1);
 

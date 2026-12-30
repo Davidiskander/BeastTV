@@ -135,3 +135,40 @@ describe('CinemaSearch engine', () => {
     assert.deepEqual(S.loadRecents(), []);
   });
 });
+
+describe('CinemaSearch hidden titles', () => {
+  it('rebuilds the index fingerprint after a title is hidden', () => {
+    const sandbox = createSandbox();
+    loadScript('profiles.js', sandbox);
+    loadScript('library.js', sandbox);
+    loadScript('search.js', sandbox);
+    const doc = sandbox.CinemaProfiles.load();
+    sandbox.CinemaProfiles.setActive(doc.profiles[0].id);
+
+    const catalogs = {
+      vod: catalog('vod', [{ name: 'Hidden Matrix' }, { name: 'Visible Movie' }]),
+    };
+    const hidden = catalogs.vod.streams[0];
+
+    const before = sandbox.CinemaSearch.catalogFingerprint(catalogs);
+    const beforeIndex = sandbox.CinemaSearch.buildIndex(catalogs);
+    assert.ok(
+      beforeIndex.some(function (entry) {
+        return entry.stream.id === hidden.id;
+      })
+    );
+
+    sandbox.CinemaLibrary.setItemHidden(hidden, true);
+    const after = sandbox.CinemaSearch.catalogFingerprint(catalogs);
+    assert.notEqual(after, before);
+
+    const afterIndex = sandbox.CinemaSearch.buildIndex(catalogs);
+    assert.equal(
+      afterIndex.some(function (entry) {
+        return entry.stream.id === hidden.id;
+      }),
+      false
+    );
+    assert.equal(sandbox.CinemaLibrary.visibleCatalog(catalogs.vod).byId[hidden.id], undefined);
+  });
+});

@@ -693,7 +693,17 @@
   }
 
   function attachHlsJs(video, url) {
-    hls = new global.Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30 });
+    var hlsOpts = { enableWorker: true, lowLatencyMode: false, maxBufferLength: 30 };
+    if (global.CinemaNet && typeof CinemaNet.requestUrl === 'function') {
+      hlsOpts.fetchSetup = function (context, initParams) {
+        return new Request(CinemaNet.requestUrl(context.url), initParams);
+      };
+      hlsOpts.xhrSetup = function (xhr, requestUrl) {
+        // hls.js opens after xhrSetup unless readyState is already set.
+        xhr.open('GET', CinemaNet.requestUrl(requestUrl), true);
+      };
+    }
+    hls = new global.Hls(hlsOpts);
     hls.loadSource(url);
     hls.attachMedia(video);
     return new Promise(function (resolve, reject) {
