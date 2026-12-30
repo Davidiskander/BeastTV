@@ -66,17 +66,17 @@ describe('CinemaPlaylists', function () {
     assert.equal(CinemaPlaylists.hasEnabled(), false);
   });
 
-  it('adds, updates, and removes custom playlists', function () {
+  it('adds, updates, and removes custom playlists', async function () {
     const { CinemaPlaylists } = loadPlaylists();
-    const added = CinemaPlaylists.add('My List', 'playlists/egypt-iptv-channels.m3u');
+    const added = await CinemaPlaylists.add('My List', 'playlists/egypt-iptv-channels.m3u');
     assert.equal(added.name, 'My List');
-    const updated = CinemaPlaylists.update(added.id, {
+    const updated = await CinemaPlaylists.update(added.id, {
       name: 'Renamed',
       url: 'https://example.com/list.m3u',
     });
     assert.equal(updated.name, 'Renamed');
     assert.equal(updated.url, 'https://example.com/list.m3u');
-    CinemaPlaylists.remove(added.id);
+    await CinemaPlaylists.remove(added.id);
     assert.equal(CinemaPlaylists.getById(added.id), null);
   });
 
@@ -105,5 +105,32 @@ describe('CinemaPlaylists', function () {
       url: 'https://cdn.example/live.m3u8',
     });
     assert.equal(url, 'https://cdn.example/live.m3u8');
+  });
+
+  it('stores optional playlist credentials and applies auth query params', async function () {
+    const { CinemaPlaylists } = loadPlaylists();
+    const added = await CinemaPlaylists.add('Auth List', 'https://provider.example/get.php?type=m3u', {
+      username: 'alice',
+      password: 's3cret',
+    });
+    assert.equal(added.username, 'alice');
+    assert.equal(added.password, 's3cret');
+    const creds = await CinemaPlaylists.getPlaylistCredentials(added.id);
+    assert.equal(creds.username, 'alice');
+    assert.equal(creds.password, 's3cret');
+    const withAuth = CinemaPlaylists.applyAuthQueryParams(
+      'https://provider.example/get.php?type=m3u',
+      'alice',
+      's3cret'
+    );
+    assert.match(withAuth, /username=alice/);
+    assert.match(withAuth, /password=s3cret/);
+    const already = CinemaPlaylists.applyAuthQueryParams(
+      'https://provider.example/get.php?username=bob&password=x&type=m3u',
+      'alice',
+      's3cret'
+    );
+    assert.match(already, /username=bob/);
+    assert.doesNotMatch(already, /username=alice/);
   });
 });

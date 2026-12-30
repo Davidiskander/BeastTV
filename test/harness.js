@@ -46,11 +46,17 @@ function createSandbox(extra) {
     Boolean,
     Set,
     Map,
+    URL,
     parseInt,
     parseFloat,
     isFinite,
     setTimeout,
     clearTimeout,
+    encodeURIComponent,
+    decodeURIComponent,
+    unescape,
+    btoa: (str) => Buffer.from(String(str), 'binary').toString('base64'),
+    atob: (str) => Buffer.from(String(str), 'base64').toString('binary'),
     localStorage,
     indexedDB: undefined,
     window: null,
@@ -81,6 +87,7 @@ function loadCore() {
   loadScript('profiles.js', sandbox);
   loadScript('library.js', sandbox);
   loadScript('xtream.js', sandbox);
+  loadScript('collections.js', sandbox);
   loadScript('home.js', sandbox);
   return sandbox;
 }

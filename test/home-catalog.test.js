@@ -389,4 +389,106 @@ describe('Home rows and visibility', () => {
     assert.ok(home.find((r) => r.id === 'genre_comedy'));
     assert.ok(home.find((r) => r.id === 'genre_family'));
   });
+
+  it('adds ordered franchise collection rows on Movies and Home', () => {
+    const franchiseVod = {
+      kind: 'vod',
+      categories: [{ id: 'm1', name: 'Action' }],
+      streams: [
+        {
+          kind: 'vod',
+          id: 'im2',
+          name: 'Iron Man 2 (2010)',
+          categoryId: 'm1',
+          categoryName: 'Action',
+          poster: 'p.jpg',
+          rating: 7,
+        },
+        {
+          kind: 'vod',
+          id: 'cap',
+          name: 'Captain America: The First Avenger (2011)',
+          categoryId: 'm1',
+          categoryName: 'Action',
+          poster: 'p.jpg',
+          rating: 7,
+        },
+        {
+          kind: 'vod',
+          id: 'im1',
+          name: 'Iron Man (2008)',
+          categoryId: 'm1',
+          categoryName: 'Action',
+          poster: 'p.jpg',
+          rating: 8,
+        },
+        {
+          kind: 'vod',
+          id: 'jp',
+          name: 'Jurassic Park (1993)',
+          categoryId: 'm1',
+          categoryName: 'Action',
+          poster: 'p.jpg',
+          rating: 8,
+        },
+        {
+          kind: 'vod',
+          id: 'jw',
+          name: 'Jurassic World (2015)',
+          categoryId: 'm1',
+          categoryName: 'Action',
+          poster: 'p.jpg',
+          rating: 7,
+        },
+      ],
+      byCategory: {},
+      byId: {},
+      fetchedAt: Date.now(),
+    };
+    franchiseVod.byCategory.m1 = franchiseVod.streams;
+    franchiseVod.streams.forEach((s) => {
+      franchiseVod.byId[s.id] = s;
+    });
+
+    const movies = sandbox.CinemaHome.buildRowsForTab('movies', {
+      vod: franchiseVod,
+      series,
+      live,
+    });
+    const marvel = movies.find((r) => r.id === 'collection_marvel');
+    assert.ok(marvel);
+    assert.equal(marvel.title, 'Marvel');
+    assert.equal(marvel.items.map((s) => s.id).join(','), 'cap,im1,im2');
+    const jurassic = movies.find((r) => r.id === 'collection_jurassic');
+    assert.ok(jurassic);
+    assert.equal(jurassic.items.map((s) => s.id).join(','), 'jp,jw');
+    const marvelIdx = movies.findIndex((r) => r.id === 'collection_marvel');
+    const jurassicIdx = movies.findIndex((r) => r.id === 'collection_jurassic');
+    const catIdx = movies.findIndex((r) => r.id === 'cat_m1');
+    assert.ok(marvelIdx >= 0 && marvelIdx < jurassicIdx);
+    assert.ok(jurassicIdx < catIdx);
+    assert.ok(movies.find((r) => r.id === 'cat_m1'));
+
+    const home = sandbox.CinemaHome.buildRowsForTab('home', {
+      vod: franchiseVod,
+      series,
+      live,
+    });
+    assert.ok(home.find((r) => r.id === 'collection_marvel'));
+    assert.ok(home.find((r) => r.id === 'collection_jurassic'));
+    assert.ok(home.find((r) => r.id === 'cat_m1'));
+    const homeMarvel = home.findIndex((r) => r.id === 'collection_marvel');
+    const homeCat = home.findIndex((r) => r.id === 'cat_m1');
+    assert.ok(homeMarvel < homeCat);
+
+    sandbox.CinemaLibrary.setItemHidden(franchiseVod.byId.im1, true);
+    const moviesAfterHide = sandbox.CinemaHome.buildRowsForTab('movies', {
+      vod: franchiseVod,
+      series,
+      live,
+    });
+    const marvelAfterHide = moviesAfterHide.find((r) => r.id === 'collection_marvel');
+    assert.ok(marvelAfterHide);
+    assert.equal(marvelAfterHide.items.map((s) => s.id).join(','), 'cap,im2');
+  });
 });
